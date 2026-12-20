@@ -110,7 +110,27 @@ cartRouter.patch("/items/:itemId", validate(updateItemSchema), async (req, res, 
     const item = cart.items.id(req.params.itemId);
     if (!item) throw new ApiError(404, "CART_ITEM_NOT_FOUND", "Cart item not found.");
 
+    const product = await ProductModel.findOne({ _id: item.productId, status: "published" }).lean<IProduct | null>();
+    if (!product) {
+      throw new ApiError(404, "PRODUCT_NOT_FOUND", "Product is no longer available.");
+    }
+
+    const hasVariants = (product.variants?.length ?? 0) > 0;
+    const variant = hasVariants ? product.variants.find((v) => v.sku === item.variantSku) : null;
+    if (hasVariants && (!variant || !variant.isActive)) {
+      throw new ApiError(409, "VARIANT_UNAVAILABLE", "Selected variant is no longer available.");
+    }
+
+    const availableStock = variant
+      ? Math.max(0, variant.stock - (variant.reservedQuantity ?? 0))
+      : Math.max(0, product.stock - (product.reservedQuantity ?? 0));
+
+    if (req.body.quantity > availableStock) {
+      throw new ApiError(409, "INSUFFICIENT_STOCK", "Requested quantity exceeds available stock.");
+    }
+
     item.quantity = req.body.quantity;
+    item.unitPriceSnapshot = variant?.priceOverride ?? product.salePrice ?? product.basePrice;
     await cart.save();
     sendSuccess(res, cart);
   } catch (err) {

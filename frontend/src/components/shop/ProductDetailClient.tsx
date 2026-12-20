@@ -25,18 +25,25 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
   const [wishlistLoading, setWishlistLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
-  const matchedVariant = product.variants?.find(
-    (v) =>
-      (!selectedSize || v.size === selectedSize) &&
-      (!selectedColor || v.color === selectedColor),
-  );
+  const hasVariants = (product.variants?.length ?? 0) > 0;
+  const matchedVariant = hasVariants
+    ? product.variants.find(
+        (v) =>
+          (!selectedSize || v.size === selectedSize) &&
+          (!selectedColor || v.color === selectedColor),
+      )
+    : undefined;
 
-  const effectiveSku = matchedVariant?.sku ?? product.sku;
+  const effectiveSku = hasVariants ? (matchedVariant?.sku ?? "") : product.sku;
   const effectivePrice = matchedVariant?.priceOverride ?? product.salePrice ?? product.basePrice;
-  const effectiveStock = matchedVariant
-    ? Math.max(0, matchedVariant.stock - (matchedVariant.reservedQuantity ?? 0))
+  const effectiveStock = hasVariants
+    ? matchedVariant
+      ? Math.max(0, matchedVariant.stock - (matchedVariant.reservedQuantity ?? 0))
+      : 0
     : Math.max(0, product.stock - (product.reservedQuantity ?? 0));
-  const isAvailable = matchedVariant ? matchedVariant.isActive && effectiveStock > 0 : effectiveStock > 0;
+  const isAvailable = hasVariants
+    ? Boolean(matchedVariant && matchedVariant.isActive && effectiveStock > 0)
+    : effectiveStock > 0;
 
   const hasDiscount =
     !matchedVariant?.priceOverride &&
