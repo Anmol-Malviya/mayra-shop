@@ -56,26 +56,34 @@ export async function reserveStockAtomically(params: {
   return reservation;
 }
 
-export async function releaseReservationOnce(reservationId: string, reason: "RELEASED" | "EXPIRED" = "RELEASED"): Promise<boolean> {
+export async function releaseReservationOnce(
+  reservationId: string,
+  reason: "RELEASED" | "EXPIRED" = "RELEASED",
+  session?: mongoose.ClientSession,
+): Promise<boolean> {
   const reservation = await InventoryReservationModel.findOneAndUpdate(
     { _id: reservationId, status: "ACTIVE" },
     { $set: { status: reason } },
-    { new: true },
+    { new: true, session },
   );
   if (!reservation) return false;
 
   await ProductModel.updateOne(
     { _id: reservation.productId, reservedQuantity: { $gte: reservation.quantity } },
     { $inc: { reservedQuantity: -reservation.quantity } },
+    { session },
   );
   return true;
 }
 
-export async function confirmReservationOnce(reservationId: string): Promise<boolean> {
+export async function confirmReservationOnce(
+  reservationId: string,
+  session?: mongoose.ClientSession,
+): Promise<boolean> {
   const reservation = await InventoryReservationModel.findOneAndUpdate(
     { _id: reservationId, status: "ACTIVE" },
     { $set: { status: "CONFIRMED" } },
-    { new: true },
+    { new: true, session },
   );
   if (!reservation) return false;
 
@@ -86,6 +94,7 @@ export async function confirmReservationOnce(reservationId: string): Promise<boo
       reservedQuantity: { $gte: reservation.quantity },
     },
     { $inc: { stock: -reservation.quantity, reservedQuantity: -reservation.quantity } },
+    { session },
   );
   return true;
 }

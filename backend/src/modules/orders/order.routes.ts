@@ -263,41 +263,53 @@ orderRouter.post("/:id/cancel", async (req, res, next) => {
       throw new ApiError(409, "INVALID_TRANSITION", `Order in status '${existing.orderStatus}' cannot be cancelled.`);
     }
 
-    const order = await OrderModel.findOneAndUpdate(
-      {
-        _id: req.params.id,
-        userId,
-        orderStatus: { $in: ["pending", "confirmed", "processing", "packed"] },
-        paymentStatus: { $ne: "captured" },
-      },
-      {
-        $set: { orderStatus: "cancelled" },
-        $push: {
-          statusHistory: {
-            from: existing.orderStatus,
-            to: "cancelled",
-            actorId: userId,
-            reason: "Cancelled by customer",
-            at: new Date(),
+    const session = await mongoose.startSession();
+    try {
+      let cancelledOrder: IOrder | null = null;
+      await session.withTransaction(async () => {
+        const order = await OrderModel.findOneAndUpdate(
+          {
+            _id: req.params.id,
+            userId,
+            orderStatus: { $in: ["pending", "confirmed", "processing", "packed"] },
+            paymentStatus: { $ne: "captured" },
           },
-        },
-      },
-      { new: true },
-    ).lean<IOrder | null>();
+          {
+            $set: { orderStatus: "cancelled" },
+            $push: {
+              statusHistory: {
+                from: existing.orderStatus,
+                to: "cancelled",
+                actorId: userId,
+                reason: "Cancelled by customer",
+                at: new Date(),
+              },
+            },
+          },
+          { new: true, session },
+        ).lean<IOrder | null>();
 
-    if (!order) {
-      throw new ApiError(409, "ORDER_STATE_CONFLICT", "Order could not be cancelled due to a concurrent state change.");
+        if (!order) {
+          throw new ApiError(409, "ORDER_STATE_CONFLICT", "Order could not be cancelled due to a concurrent state change.");
+        }
+
+        const activeReservations = await InventoryReservationModel.find({
+          orderId: order._id,
+          status: "ACTIVE",
+        })
+          .session(session)
+          .lean();
+        for (const r of activeReservations) {
+          await releaseReservationOnce(String(r._id), "RELEASED", session);
+        }
+
+        cancelledOrder = order;
+      });
+
+      sendSuccess(res, cancelledOrder);
+    } finally {
+      await session.endSession();
     }
-
-    const activeReservations = await InventoryReservationModel.find({
-      orderId: order._id,
-      status: "ACTIVE",
-    }).lean();
-    for (const r of activeReservations) {
-      await releaseReservationOnce(String(r._id), "RELEASED");
-    }
-
-    sendSuccess(res, order);
   } catch (err) {
     next(err);
   }
