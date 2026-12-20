@@ -42,14 +42,16 @@ export function CartClient() {
     setError(null);
     const token = isSignedIn ? await getToken() : null;
     if (isSignedIn && !mergedOnceRef.current) {
-      mergedOnceRef.current = true;
       const guestSessionId = getOrCreateGuestCartId();
       if (guestSessionId) {
-        await clientApi("/cart/merge", {
+        const mergeRes = await clientApi("/cart/merge", {
           method: "POST",
           token,
           body: { guestSessionId },
         });
+        if (mergeRes.ok) {
+          mergedOnceRef.current = true;
+        }
       }
     }
     const res = await clientApi<CartData>("/cart", { token });
