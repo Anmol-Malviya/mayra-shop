@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import mongoose from "mongoose";
-import { CartModel } from "./cart.model.js";
+import { CartModel, type ICart } from "./cart.model.js";
 import { ProductModel, type IProduct } from "../products/product.model.js";
 import { sendSuccess } from "../../utils/response.js";
 import { ApiError } from "../../utils/ApiError.js";
@@ -40,7 +40,7 @@ cartRouter.get("/", async (req, res, next) => {
       sendSuccess(res, { items: [], subtotal: 0 });
       return;
     }
-    const cart = await CartModel.findOne(owner).lean();
+    const cart = await CartModel.findOne(owner).lean<ICart | null>();
     if (!cart) {
       sendSuccess(res, { items: [], subtotal: 0 });
       return;
