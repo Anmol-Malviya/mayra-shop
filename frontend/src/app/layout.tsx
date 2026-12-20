@@ -26,8 +26,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <ClerkProvider>
-      <html lang="en">
-        <body className="min-h-screen bg-white text-slate-900 font-sans antialiased">
+      <html lang="en" suppressHydrationWarning>
+        <body className="min-h-screen bg-white text-slate-900 font-sans antialiased" suppressHydrationWarning>
           {children}
         </body>
       </html>

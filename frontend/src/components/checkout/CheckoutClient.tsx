@@ -150,7 +150,11 @@ export function CheckoutClient() {
   const [paymentState, setPaymentState] = useState<PaymentUiState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<OrderResponse | null>(null);
-  const [idempotencyKey] = useState(() => `chk_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`);
+  const [idempotencyKey, setIdempotencyKey] = useState<string>("");
+
+  useEffect(() => {
+    setIdempotencyKey(`chk_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`);
+  }, []);
 
   const [form, setForm] = useState({
     fullName: "",
@@ -357,13 +361,16 @@ export function CheckoutClient() {
 
     setPaymentState("creating");
     setError(null);
+    const activeIdempotencyKey =
+      idempotencyKey || `chk_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    if (!idempotencyKey) setIdempotencyKey(activeIdempotencyKey);
     let createdOrder: OrderResponse | null = null;
     try {
       const token = await getToken();
       const res = await clientApi<OrderResponse>("/orders", {
         method: "POST",
         token,
-        headers: { "x-idempotency-key": idempotencyKey },
+        headers: { "x-idempotency-key": activeIdempotencyKey },
         body: {
           items: cart.items.map((i) => ({
             productId: i.productId,
@@ -381,7 +388,7 @@ export function CheckoutClient() {
           },
           couponCode: form.couponCode.trim() || undefined,
           paymentMethod: "razorpay",
-          idempotencyKey,
+          idempotencyKey: activeIdempotencyKey,
         },
       });
 

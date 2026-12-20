@@ -10,13 +10,17 @@ interface BrandIntroAnimationProps {
 export function BrandIntroAnimation({ onComplete }: BrandIntroAnimationProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const wordmarkRef = useRef<HTMLDivElement>(null);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
+    if (hidden || !containerRef.current || !wordmarkRef.current) return;
+
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) {
       setHidden(true);
-      onComplete();
+      onCompleteRef.current();
       return;
     }
 
@@ -24,9 +28,11 @@ export function BrandIntroAnimation({ onComplete }: BrandIntroAnimationProps) {
       const tl = gsap.timeline({
         onComplete: () => {
           setHidden(true);
-          onComplete();
+          onCompleteRef.current();
         },
       });
+
+      if (!wordmarkRef.current || !containerRef.current) return;
 
       tl.fromTo(
         wordmarkRef.current,
@@ -38,7 +44,7 @@ export function BrandIntroAnimation({ onComplete }: BrandIntroAnimationProps) {
     }, containerRef);
 
     return () => ctx.revert();
-  }, [onComplete]);
+  }, [hidden]);
 
   if (hidden) return null;
 
