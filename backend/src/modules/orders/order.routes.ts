@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { Router } from "express";
 import { z } from "zod";
 import { OrderModel, type IOrder } from "./order.model.js";
+import { IdempotencyRecordModel, type IIdempotencyRecord, hashOrderPayload, resolveOrderVariant } from "./idempotency.model.js";
 import { calculateOrderTotals, indianPhoneRegex, indianPincodeRegex, validateCouponDiscount } from "./pricing.js";
 import { ProductModel, type IProduct } from "../products/product.model.js";
 import { CouponModel, type ICoupon } from "../coupons/coupon.model.js";
@@ -75,10 +76,35 @@ orderRouter.get("/:id", async (req, res, next) => {
 orderRouter.post("/", validate(createOrderSchema), async (req, res, next) => {
   try {
     const userId = res.locals.authUser.userId as string;
-    const idemKey =
-      req.header("x-idempotency-key")?.trim() ||
-      req.body.idempotencyKey ||
-      crypto.randomUUID();
+    const idemKey = (req.header("x-idempotency-key")?.trim() || req.body.idempotencyKey)?.trim();
+    if (!idemKey || idemKey.length < 8) {
+      throw new ApiError(400, "IDEMPOTENCY_KEY_REQUIRED", "A client-provided idempotency key (min 8 chars) is required.");
+    }
+
+    const requestHash = hashOrderPayload({
+      items: req.body.items,
+      shippingAddress: req.body.shippingAddress,
+      couponCode: req.body.couponCode ?? null,
+      paymentMethod: req.body.paymentMethod,
+    });
+
+    const existingIdem = await IdempotencyRecordModel.findOne({ userId, key: idemKey }).lean<IIdempotencyRecord | null>();
+    if (existingIdem) {
+      if (existingIdem.requestHash !== requestHash) {
+        throw new ApiError(409, "IDEMPOTENCY_KEY_MISMATCH", "Idempotency key was already used with a different payload.");
+      }
+      const existingOrderId = existingIdem.orderId;
+      if (existingOrderId) {
+        const existingOrder = await OrderModel.findById(existingOrderId).lean();
+        if (existingOrder) {
+          sendSuccess(res, existingOrder, 200, { idempotentReplay: true });
+          return;
+        }
+      }
+      throw new ApiError(409, "ORDER_IN_PROGRESS", "An order with this idempotency key is already being processed.");
+    }
+
+    await IdempotencyRecordModel.create({ userId, key: idemKey, requestHash, status: "pending" });
 
     const lineItems: Array<{
       productId: mongoose.Types.ObjectId;
@@ -96,10 +122,11 @@ orderRouter.post("/", validate(createOrderSchema), async (req, res, next) => {
       if (!product) {
         throw new ApiError(404, "PRODUCT_NOT_FOUND", `Product ${item.productId} is unavailable.`);
       }
-      const variant = product.variants?.find((v) => v.sku === item.variantSku);
-      if (variant && !variant.isActive) {
-        throw new ApiError(409, "VARIANT_INACTIVE", `Variant ${item.variantSku} is inactive.`);
+      const resolved = resolveOrderVariant(product.variants, item.variantSku);
+      if (!resolved.ok) {
+        throw new ApiError(resolved.code === "VARIANT_NOT_FOUND" ? 404 : 409, resolved.code, resolved.message);
       }
+      const variant = resolved.variant;
       const unitPrice = variant?.priceOverride ?? product.salePrice ?? product.basePrice;
       lineItems.push({
         productId: product._id as mongoose.Types.ObjectId,
@@ -163,6 +190,11 @@ orderRouter.post("/", validate(createOrderSchema), async (req, res, next) => {
         { $set: { orderId: created._id } },
       );
 
+      await IdempotencyRecordModel.updateOne(
+        { userId, key: idemKey },
+        { $set: { status: "completed", orderId: created._id } },
+      );
+
       sendSuccess(res, created, 201);
     } catch (err) {
       for (const rId of reservedIds) {
@@ -181,25 +213,43 @@ orderRouter.post("/:id/cancel", async (req, res, next) => {
       throw new ApiError(400, "INVALID_ORDER_ID", "Invalid order ID.");
     }
     const userId = res.locals.authUser.userId as string;
-    const order = await OrderModel.findById(req.params.id);
-    if (!order) throw new ApiError(404, "ORDER_NOT_FOUND", "Order not found.");
-    if (order.userId !== userId) {
+    const existing = await OrderModel.findById(req.params.id).lean<IOrder | null>();
+    if (!existing) throw new ApiError(404, "ORDER_NOT_FOUND", "Order not found.");
+    if (existing.userId !== userId) {
       throw new ApiError(403, "FORBIDDEN", "You do not have access to this order.");
     }
-    if (!canTransitionOrder(order.orderStatus, "cancelled")) {
-      throw new ApiError(409, "INVALID_TRANSITION", `Order in status '${order.orderStatus}' cannot be cancelled.`);
+    if (existing.paymentStatus === "captured") {
+      throw new ApiError(409, "ORDER_REQUIRES_REFUND_FLOW", "Paid orders must be cancelled through the refund workflow.");
+    }
+    if (!canTransitionOrder(existing.orderStatus, "cancelled")) {
+      throw new ApiError(409, "INVALID_TRANSITION", `Order in status '${existing.orderStatus}' cannot be cancelled.`);
     }
 
-    const previous = order.orderStatus;
-    order.orderStatus = "cancelled";
-    order.statusHistory.push({
-      from: previous,
-      to: "cancelled",
-      actorId: userId,
-      reason: "Cancelled by customer",
-      at: new Date(),
-    });
-    await order.save();
+    const order = await OrderModel.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        userId,
+        orderStatus: { $in: ["pending", "confirmed", "processing", "packed"] },
+        paymentStatus: { $ne: "captured" },
+      },
+      {
+        $set: { orderStatus: "cancelled" },
+        $push: {
+          statusHistory: {
+            from: existing.orderStatus,
+            to: "cancelled",
+            actorId: userId,
+            reason: "Cancelled by customer",
+            at: new Date(),
+          },
+        },
+      },
+      { new: true },
+    ).lean<IOrder | null>();
+
+    if (!order) {
+      throw new ApiError(409, "ORDER_STATE_CONFLICT", "Order could not be cancelled due to a concurrent state change.");
+    }
 
     const activeReservations = await InventoryReservationModel.find({
       orderId: order._id,
