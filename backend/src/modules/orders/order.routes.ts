@@ -174,58 +174,71 @@ orderRouter.post("/", validate(createOrderSchema), async (req, res, next) => {
       0,
     );
 
-    const reservedIds: string[] = [];
+    let createdOrder: IOrder | null = null;
+    const session = await mongoose.startSession();
     try {
-      for (let idx = 0; idx < lineItems.length; idx += 1) {
-        const line = lineItems[idx];
-        const reservation = await reserveStockAtomically({
-          productId: String(line.productId),
-          variantSku: line.variantSku,
-          quantity: line.quantity,
-          idempotencyKey: `${idemKey}:${idx}:${line.variantSku}`,
-        });
-        reservedIds.push(String(reservation._id));
-      }
+      await session.withTransaction(async () => {
+        const reservedIds: string[] = [];
+        for (let idx = 0; idx < lineItems.length; idx += 1) {
+          const line = lineItems[idx];
+          const reservation = await reserveStockAtomically({
+            productId: String(line.productId),
+            variantSku: line.variantSku,
+            quantity: line.quantity,
+            idempotencyKey: `${idemKey}:${idx}:${line.variantSku}`,
+            session,
+          });
+          reservedIds.push(String(reservation._id));
+        }
 
-      const orderNumber = `ME-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-      const created = await OrderModel.create({
-        orderNumber,
-        userId,
-        items: lineItems,
-        shippingAddress: req.body.shippingAddress,
-        subtotal: summary.subtotal,
-        discount: summary.discount,
-        taxAmount: summary.taxAmount,
-        shippingCost: summary.shippingCost,
-        total: summary.total,
-        currency: "INR",
-        couponCode: discount > 0 ? req.body.couponCode : undefined,
-        paymentMethod: req.body.paymentMethod,
-        orderStatus: "pending",
-        paymentStatus: "pending",
-        statusHistory: [{ from: "none", to: "pending", actorId: userId, reason: "Order created", at: new Date() }],
+        const orderNumber = `ME-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+        const [created] = await OrderModel.create(
+          [
+            {
+              orderNumber,
+              userId,
+              items: lineItems,
+              shippingAddress: req.body.shippingAddress,
+              subtotal: summary.subtotal,
+              discount: summary.discount,
+              taxAmount: summary.taxAmount,
+              shippingCost: summary.shippingCost,
+              total: summary.total,
+              currency: "INR",
+              couponCode: discount > 0 ? req.body.couponCode : undefined,
+              paymentMethod: req.body.paymentMethod,
+              orderStatus: "pending",
+              paymentStatus: "pending",
+              statusHistory: [{ from: "none", to: "pending", actorId: userId, reason: "Order created", at: new Date() }],
+            },
+          ],
+          { session },
+        );
+
+        await InventoryReservationModel.updateMany(
+          { _id: { $in: reservedIds } },
+          { $set: { orderId: created._id } },
+          { session },
+        );
+
+        await IdempotencyRecordModel.updateOne(
+          { userId, key: idemKey },
+          { $set: { status: "completed", orderId: created._id } },
+          { session },
+        );
+
+        createdOrder = created;
       });
 
-      await InventoryReservationModel.updateMany(
-        { _id: { $in: reservedIds } },
-        { $set: { orderId: created._id } },
-      );
-
-      await IdempotencyRecordModel.updateOne(
-        { userId, key: idemKey },
-        { $set: { status: "completed", orderId: created._id } },
-      );
-
-      sendSuccess(res, created, 201);
+      sendSuccess(res, createdOrder, 201);
     } catch (err) {
-      for (const rId of reservedIds) {
-        await releaseReservationOnce(rId, "RELEASED");
-      }
       await IdempotencyRecordModel.updateOne(
         { userId, key: idemKey, status: "pending" },
         { $set: { status: "failed" } },
       );
       throw err;
+    } finally {
+      await session.endSession();
     }
   } catch (err) {
     next(err);
