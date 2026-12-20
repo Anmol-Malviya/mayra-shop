@@ -161,7 +161,11 @@ cartRouter.post("/items", validate(addItemSchema), async (req, res, next) => {
     const product = await ProductModel.findOne({ _id: productId, status: "published" }).lean<IProduct | null>();
     if (!product) throw new ApiError(404, "PRODUCT_NOT_FOUND", "Product is unavailable.");
 
-    const variant = product.variants?.find((v) => v.sku === variantSku);
+    const hasVariants = (product.variants?.length ?? 0) > 0;
+    const variant = hasVariants ? product.variants.find((v) => v.sku === variantSku) : null;
+    if (hasVariants && (!variant || !variant.isActive)) {
+      throw new ApiError(409, "VARIANT_UNAVAILABLE", "Selected variant is invalid or inactive.");
+    }
     const availableStock = variant
       ? Math.max(0, variant.stock - (variant.reservedQuantity ?? 0))
       : Math.max(0, product.stock - (product.reservedQuantity ?? 0));

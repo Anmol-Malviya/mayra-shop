@@ -78,14 +78,24 @@ addressRouter.patch("/:id/default", async (req, res, next) => {
       throw new ApiError(400, "INVALID_ADDRESS_ID", "Invalid address ID.");
     }
     const userId = res.locals.authUser.userId as string;
-    await AddressModel.updateMany({ userId }, { $set: { isDefault: false } });
-    const updated = await AddressModel.findOneAndUpdate(
-      { _id: req.params.id, userId },
-      { $set: { isDefault: true } },
-      { new: true },
-    ).lean();
-    if (!updated) throw new ApiError(404, "ADDRESS_NOT_FOUND", "Address not found.");
-    sendSuccess(res, updated);
+    const target = await AddressModel.findOne({ _id: req.params.id, userId }).lean();
+    if (!target) throw new ApiError(404, "ADDRESS_NOT_FOUND", "Address not found.");
+
+    const session = await mongoose.startSession();
+    try {
+      let updated: unknown = null;
+      await session.withTransaction(async () => {
+        await AddressModel.updateMany({ userId }, { $set: { isDefault: false } }, { session });
+        updated = await AddressModel.findOneAndUpdate(
+          { _id: req.params.id, userId },
+          { $set: { isDefault: true } },
+          { new: true, session },
+        ).lean();
+      });
+      sendSuccess(res, updated);
+    } finally {
+      await session.endSession();
+    }
   } catch (err) {
     next(err);
   }
