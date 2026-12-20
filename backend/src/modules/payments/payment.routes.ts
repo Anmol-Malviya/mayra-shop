@@ -70,16 +70,22 @@ paymentRouter.post("/create-order", validate(createOrderSchema), async (req, res
       receipt: order.orderNumber,
     });
 
-    await OrderModel.updateOne(
+    const persisted = await OrderModel.findOneAndUpdate(
       { _id: order._id, razorpayOrderId: { $exists: false } },
       { $set: { razorpayOrderId: rzpOrder.id } },
-    );
+      { new: true },
+    ).lean<IOrder | null>();
+
+    const canonicalOrder = persisted ?? (await OrderModel.findById(order._id).lean<IOrder | null>());
+    if (!canonicalOrder?.razorpayOrderId) {
+      throw new ApiError(500, "PAYMENT_ORDER_PERSIST_FAILED", "Failed to persist Razorpay order ID.");
+    }
 
     sendSuccess(res, {
-      orderId: order._id,
-      razorpayOrderId: rzpOrder.id,
-      amount: rzpOrder.amount,
-      currency: rzpOrder.currency,
+      orderId: canonicalOrder._id,
+      razorpayOrderId: canonicalOrder.razorpayOrderId,
+      amount: Math.round(canonicalOrder.total * 100),
+      currency: canonicalOrder.currency || "INR",
       keyId: env.RAZORPAY_KEY_ID,
     });
   } catch (err) {
@@ -116,6 +122,9 @@ paymentRouter.post("/verify", validate(verifySchema), async (req, res, next) => 
     }
 
     if (existing.paymentStatus === "captured") {
+      if (existing.razorpayPaymentId && existing.razorpayPaymentId !== razorpayPaymentId) {
+        throw new ApiError(409, "PAYMENT_ID_MISMATCH", "Payment ID does not match the captured payment for this order.");
+      }
       sendSuccess(res, { verified: true, alreadyConfirmed: true, order: existing });
       return;
     }

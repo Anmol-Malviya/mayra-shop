@@ -107,8 +107,14 @@ addressRouter.delete("/:id", async (req, res, next) => {
       throw new ApiError(400, "INVALID_ADDRESS_ID", "Invalid address ID.");
     }
     const userId = res.locals.authUser.userId as string;
-    const deleted = await AddressModel.findOneAndDelete({ _id: req.params.id, userId }).lean();
+    const deleted = await AddressModel.findOneAndDelete({ _id: req.params.id, userId }).lean<{ isDefault?: boolean } | null>();
     if (!deleted) throw new ApiError(404, "ADDRESS_NOT_FOUND", "Address not found.");
+    if (deleted.isDefault) {
+      const nextDefault = await AddressModel.findOne({ userId }).sort({ createdAt: -1 }).lean<{ _id: mongoose.Types.ObjectId } | null>();
+      if (nextDefault) {
+        await AddressModel.updateOne({ _id: nextDefault._id }, { $set: { isDefault: true } });
+      }
+    }
     sendSuccess(res, { deleted: true });
   } catch (err) {
     next(err);
