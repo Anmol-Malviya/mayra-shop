@@ -104,7 +104,28 @@ orderRouter.post("/", validate(createOrderSchema), async (req, res, next) => {
       throw new ApiError(409, "ORDER_IN_PROGRESS", "An order with this idempotency key is already being processed.");
     }
 
-    await IdempotencyRecordModel.create({ userId, key: idemKey, requestHash, status: "pending" });
+    try {
+      await IdempotencyRecordModel.create({ userId, key: idemKey, requestHash, status: "pending" });
+    } catch (err: unknown) {
+      const mongoErr = err as { code?: number };
+      if (mongoErr?.code === 11000) {
+        const concurrent = await IdempotencyRecordModel.findOne({ userId, key: idemKey }).lean<IIdempotencyRecord | null>();
+        if (concurrent) {
+          if (concurrent.requestHash !== requestHash) {
+            throw new ApiError(409, "IDEMPOTENCY_KEY_MISMATCH", "Idempotency key was already used with a different payload.");
+          }
+          if (concurrent.orderId) {
+            const existingOrder = await OrderModel.findById(concurrent.orderId).lean();
+            if (existingOrder) {
+              sendSuccess(res, existingOrder, 200, { idempotentReplay: true });
+              return;
+            }
+          }
+        }
+        throw new ApiError(409, "ORDER_IN_PROGRESS", "An order with this idempotency key is already being processed.");
+      }
+      throw err;
+    }
 
     const lineItems: Array<{
       productId: mongoose.Types.ObjectId;
@@ -200,6 +221,10 @@ orderRouter.post("/", validate(createOrderSchema), async (req, res, next) => {
       for (const rId of reservedIds) {
         await releaseReservationOnce(rId, "RELEASED");
       }
+      await IdempotencyRecordModel.updateOne(
+        { userId, key: idemKey, status: "pending" },
+        { $set: { status: "failed" } },
+      );
       throw err;
     }
   } catch (err) {

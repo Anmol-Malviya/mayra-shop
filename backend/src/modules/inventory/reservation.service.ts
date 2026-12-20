@@ -14,10 +14,13 @@ export async function reserveStockAtomically(params: {
   idempotencyKey: string;
   ttlMinutes?: number;
   orderId?: string;
+  session?: mongoose.ClientSession;
 }): Promise<IInventoryReservation> {
   const existing = await InventoryReservationModel.findOne({
     idempotencyKey: params.idempotencyKey,
-  }).lean<IInventoryReservation | null>();
+  })
+    .session(params.session ?? null)
+    .lean<IInventoryReservation | null>();
   if (existing) return existing;
 
   const updated = await ProductModel.findOneAndUpdate(
@@ -27,7 +30,7 @@ export async function reserveStockAtomically(params: {
       $expr: { $gte: [{ $subtract: ["$stock", "$reservedQuantity"] }, params.quantity] },
     },
     { $inc: { reservedQuantity: params.quantity } },
-    { new: true },
+    { new: true, session: params.session },
   );
 
   if (!updated) {
@@ -35,15 +38,20 @@ export async function reserveStockAtomically(params: {
   }
 
   const expiresAt = new Date(Date.now() + (params.ttlMinutes ?? 15) * 60 * 1000);
-  const reservation = await InventoryReservationModel.create({
-    productId: new mongoose.Types.ObjectId(params.productId),
-    variantSku: params.variantSku,
-    quantity: params.quantity,
-    orderId: params.orderId ? new mongoose.Types.ObjectId(params.orderId) : undefined,
-    idempotencyKey: params.idempotencyKey,
-    status: "ACTIVE",
-    expiresAt,
-  });
+  const [reservation] = await InventoryReservationModel.create(
+    [
+      {
+        productId: new mongoose.Types.ObjectId(params.productId),
+        variantSku: params.variantSku,
+        quantity: params.quantity,
+        orderId: params.orderId ? new mongoose.Types.ObjectId(params.orderId) : undefined,
+        idempotencyKey: params.idempotencyKey,
+        status: "ACTIVE",
+        expiresAt,
+      },
+    ],
+    { session: params.session },
+  );
 
   return reservation;
 }
