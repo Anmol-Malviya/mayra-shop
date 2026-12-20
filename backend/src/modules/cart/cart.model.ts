@@ -45,4 +45,19 @@ const cartSchema = new Schema<ICart>(
   { timestamps: true },
 );
 
+cartSchema.index(
+  { userId: 1 },
+  { unique: true, partialFilterExpression: { userId: { $type: "string" } } },
+);
+cartSchema.index(
+  { guestSessionId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      guestSessionId: { $type: "string" },
+      mergedAt: { $exists: false },
+    },
+  },
+);
+
 export const CartModel = mongoose.models.Cart || mongoose.model<ICart>("Cart", cartSchema);
