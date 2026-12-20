@@ -19,3 +19,10 @@
 - Incomplete webhook payloads (`missing id/order_id`), cancelled-order captures, and mismatched `razorpayPaymentId` values are rejected and recorded as `failed` in `WebhookEventModel`.
 - `reserveStockAtomically` prevents cross-product / cross-SKU / cross-quantity idempotency key reuse with `409 IDEMPOTENCY_KEY_MISMATCH`.
 - CI runs replica-set integration tests against an isolated local `mongo:7` container with zero production credentials.
+
+
+## Phase 6 Security Update — Razorpay Checkout
+
+- Secret keys (`RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`) remain strictly backend-only; only `NEXT_PUBLIC_RAZORPAY_KEY_ID` is exposed to the browser.
+- Frontend never sends payment amount or currency to the backend or Razorpay; both are computed and served by the backend.
+- Order confirmation UI requires backend verification (`POST /payments/verify`) plus authoritative `GET /orders/:id` refresh.

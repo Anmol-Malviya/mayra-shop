@@ -47,3 +47,14 @@ Not yet installed/configured; pending Razorpay test-mode keys for full checkout-
 - **Total verified tests**: **33/33 passed (0 failed, 0 skipped when integration flag enabled)**.
 - **CI workflow** (`.github/workflows/ci.yml`): Added `backend-integration` job spinning up an isolated single-node `mongo:7` replica set (`rs0`) on port `27018` and running `typecheck`, unit tests, `replica_set.test.ts` with `RUN_INTEGRATION_TESTS=true`, and `build`.
 - **Remaining blocker**: Live Razorpay API roundtrip tests still require valid `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` test keys.
+
+
+## Phase 6 — Razorpay Checkout & Payment Experience (2026-12-20)
+
+- **Frontend (`CheckoutClient.tsx`)**: Implemented dynamic Razorpay Checkout SDK loading, server-created order handoff (`POST /payments/create-order`), modal launch using server-provided `keyId`/`amount`/`currency`/`razorpayOrderId`, customer prefill, success verification via `POST /payments/verify`, authoritative order refresh via `GET /orders/:id`, failure/dismissal/pending UI states, **Retry Payment**, **Refresh Status**, and duplicate-submission guards.
+- **Verification**:
+  - Frontend `npm run typecheck` + `npm run build`: Passed (0 errors).
+  - Backend `npm run typecheck` + `npm run build`: Passed (0 errors).
+  - Backend unit tests: **27/27 passed** (1 integration file skipped without flag).
+  - Live MongoDB Atlas replica-set integration tests (verified in Phase 5.3): **6/6 passed**.
+- **Environment check**: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (backend) and `NEXT_PUBLIC_RAZORPAY_KEY_ID` (frontend) are present in local env files. Interactive browser Razorpay modal payment completion remains to be executed manually in test mode.

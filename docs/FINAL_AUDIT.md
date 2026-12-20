@@ -33,3 +33,10 @@
 - **Webhook provider reconciliation**: `webhook.handler.ts` validates required `entity.id` / `entity.order_id`, runs `reconcileProviderPayment` (order ID, integer paise amount, currency, status) on `payment.captured`, rejects cancelled orders and `PAYMENT_ID_MISMATCH`, and executes order + reservation updates atomically in one MongoDB transaction.
 - **CI reliability**: Added `backend-integration` job in `.github/workflows/ci.yml` with isolated `mongo:7` replica set (`rs0`).
 - **Verification**: 27 unit tests + 6 live replica-set integration tests (**33/33 passed**).
+
+
+## Phase 6 Update — Razorpay Checkout & Payment Experience
+
+- Full customer payment UX implemented in `frontend/src/components/checkout/CheckoutClient.tsx` with no simulated payments and no reliance on frontend-submitted amounts.
+- Never displays payment success from the Razorpay frontend callback alone: always verifies server-side via `POST /payments/verify` and refreshes order state from `GET /orders/:id`.
+- Frontend and backend typecheck/build clean; 27 unit tests passing (+ 6 replica-set integration tests verified in Phase 5.3).

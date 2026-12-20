@@ -31,3 +31,10 @@
 - Added isolated `mongo:7` replica-set CI job (`backend-integration`) in `.github/workflows/ci.yml`.
 - Verified **33/33 backend tests passing** (27 unit + 6 live replica-set integration), typecheck and build clean.
 - Remaining credential-dependent item: live Razorpay API roundtrip requires test keys.
+
+
+## Phase 6 — Razorpay Checkout & Payment Experience Complete
+
+- Implemented real Razorpay Checkout modal integration with retry, dismissal, failure, pending, verifying, and confirmed states in `CheckoutClient.tsx`.
+- Frontend & backend typecheck and production builds pass cleanly.
+- Remaining manual verification: execute one interactive Razorpay test-mode payment in a browser against the running backend + webhook tunnel before marking production-ready.

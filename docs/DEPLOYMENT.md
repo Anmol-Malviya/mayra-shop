@@ -30,3 +30,10 @@
 2. Verify `/health/live` and `/health/ready` return `200`.
 3. Configure Razorpay webhook URL pointing to `https://<backend>/api/v1/payments/webhook`.
 4. Confirm GitHub Actions CI passes on `main`.
+
+
+## Razorpay Checkout Environment Variables (Phase 6)
+
+- **Backend**: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`
+- **Frontend**: `NEXT_PUBLIC_RAZORPAY_KEY_ID`
+- Never commit secret values or expose `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` to the frontend.
