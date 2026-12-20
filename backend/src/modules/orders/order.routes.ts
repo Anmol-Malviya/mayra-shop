@@ -186,6 +186,7 @@ orderRouter.post("/", validate(createOrderSchema), async (req, res, next) => {
             variantSku: line.variantSku,
             quantity: line.quantity,
             idempotencyKey: `${idemKey}:${idx}:${line.variantSku}`,
+            actorId: userId,
             session,
           });
           reservedIds.push(String(reservation._id));
@@ -300,7 +301,7 @@ orderRouter.post("/:id/cancel", async (req, res, next) => {
           .session(session)
           .lean();
         for (const r of activeReservations) {
-          await releaseReservationOnce(String(r._id), "RELEASED", session);
+          await releaseReservationOnce(String(r._id), "RELEASED", session, userId);
         }
 
         cancelledOrder = order;

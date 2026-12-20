@@ -21,3 +21,16 @@ Suite:
 
 ## Playwright E2E
 Not yet installed/configured; pending Razorpay test-mode keys for full checkout-to-webhook E2E verification.
+
+
+## Phase 5.2 — Variant-Level Inventory Engine Verification (2026-12-20)
+
+- **Backend typecheck** (`npm run typecheck`): Passed (0 errors).
+- **Backend build** (`npm run build`): Passed.
+- **Backend unit tests** (`npm test`): 6 test files passed, **24 passed** (1 integration file skipped when `RUN_INTEGRATION_TESTS` is unset).
+- **Live MongoDB Atlas replica-set integration tests** (`RUN_INTEGRATION_TESTS=true npx vitest run tests/integration/replica_set.test.ts`): **5/5 passed** (13.63s):
+  - Concurrent reservation on variant with 1 available unit: exactly 1 fulfilled, 1 rejected; final variant `stock: 1`, `reservedQuantity: 0` after release; ledger contains exact `reserve` and `release` entries.
+  - Wrong SKU rejected (`VARIANT_NOT_FOUND`) and inactive variant rejected (`VARIANT_INACTIVE`) with zero ledger entries and no fallback to product-level stock.
+  - Transaction rollback verified for reservation, release, and confirmation; duplicate confirmation returns `false`; final variant `stock: 1`, `reservedQuantity: 0`; ledger contains exact `reserve` and `confirm` entries.
+  - `expireReservationOnce` idempotency verified; order cancellation rollback verified; concurrent confirm vs release allows exactly 1 winner.
+  - Non-variant product preserves product-level stock handling (`stock: 0`, `reservedQuantity: 0` after confirm).

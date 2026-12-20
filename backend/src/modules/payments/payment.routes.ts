@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 import Razorpay from "razorpay";
 import { env } from "../../config/env.js";
 import { OrderModel, type IOrder } from "../orders/order.model.js";
+import { InventoryReservationModel } from "../inventory/reservation.model.js";
+import { confirmReservationOnce } from "../inventory/reservation.service.js";
 import { verifyRazorpayPaymentSignature } from "./razorpay.verify.js";
 import { reconcileProviderPayment } from "./reconciliation.js";
 import { requireAuth } from "../../middleware/auth.js";
@@ -154,34 +156,54 @@ paymentRouter.post("/verify", validate(verifySchema), async (req, res, next) => 
       throw new ApiError(409, reconciliation.reason ?? "RECONCILIATION_FAILED", "Provider payment reconciliation failed.");
     }
 
-    const updated = await OrderModel.findOneAndUpdate(
-      {
-        _id: orderId,
-        userId,
-        razorpayOrderId,
-        paymentStatus: { $nin: ["captured", "refunded", "partially_refunded"] },
-      },
-      {
-        $set: {
-          paymentStatus: "captured",
-          orderStatus: "confirmed",
-          razorpayPaymentId,
-        },
-        $push: {
-          statusHistory: {
-            from: existing.orderStatus,
-            to: "confirmed",
-            actorId: userId,
-            reason: "Razorpay signature verified",
-            at: new Date(),
+    const session = await mongoose.startSession();
+    let updated: IOrder | null = null;
+    try {
+      await session.withTransaction(async () => {
+        updated = await OrderModel.findOneAndUpdate(
+          {
+            _id: orderId,
+            userId,
+            razorpayOrderId,
+            paymentStatus: { $nin: ["captured", "refunded", "partially_refunded"] },
+            orderStatus: { $ne: "cancelled" },
           },
-        },
-      },
-      { new: true },
-    ).lean();
+          {
+            $set: {
+              paymentStatus: "captured",
+              orderStatus: "confirmed",
+              razorpayPaymentId,
+            },
+            $push: {
+              statusHistory: {
+                from: existing.orderStatus,
+                to: "confirmed",
+                actorId: userId,
+                reason: "Razorpay signature verified",
+                at: new Date(),
+              },
+            },
+          },
+          { new: true, session },
+        ).lean<IOrder | null>();
 
-    if (!updated) {
-      throw new ApiError(409, "ORDER_STATE_CONFLICT", "Order state changed concurrently; retry reconciliation.");
+        if (!updated) {
+          throw new ApiError(409, "ORDER_STATE_CONFLICT", "Order state changed concurrently; retry reconciliation.");
+        }
+
+        const activeReservations = await InventoryReservationModel.find({
+          orderId: updated._id,
+          status: "ACTIVE",
+        })
+          .session(session)
+          .lean();
+
+        for (const r of activeReservations) {
+          await confirmReservationOnce(String(r._id), session, userId);
+        }
+      });
+    } finally {
+      await session.endSession();
     }
 
     sendSuccess(res, { verified: true, order: updated });

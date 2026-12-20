@@ -14,3 +14,14 @@
 - **Admin Dashboard**: Product CRUD foundation exists (`/admin/products*`); full `/admin/orders`, `/admin/inventory`, `/admin/payments`, `/admin/refunds`, `/admin/coupons`, `/admin/analytics`, and `/admin/seo/*` UI modules are not yet built.
 - **Shipping, Invoices & Notifications**: Not yet implemented.
 - **E2E / Playwright & Replica-Set Suite**: Dedicated automated integration/E2E suites are not yet wired into CI.
+
+
+## Phase 5.2 Update — Variant-Level Inventory Engine
+
+- **Inventory ledger**: Added `return_restock` movement type, `referenceId`, and unique partial index on `idempotencyKey` in `backend/src/modules/inventory/inventoryLedger.model.ts`.
+- **Reservation service**: Updated `reserveStockAtomically`, `releaseReservationOnce`, `confirmReservationOnce`, and added `expireReservationOnce` in `backend/src/modules/inventory/reservation.service.ts` to enforce variant-level SKU matching, active checks, optimistic concurrency with `matchedCount`/`modifiedCount` validation, transactional sessions, and exact-once ledger recording. Product-level stock handling is preserved strictly for non-variant products.
+- **Order & payment lifecycle**:
+  - `order.routes.ts` passes transaction session and `actorId` to `reserveStockAtomically` and `releaseReservationOnce`.
+  - `payment.routes.ts` confirms active reservations atomically inside the same MongoDB transaction as payment capture.
+  - `webhook.handler.ts` confirms active reservations on `payment.captured` and releases them on `payment.failed` inside a MongoDB transaction.
+- **Verification**: 24/24 unit tests passed, 5/5 live replica-set integration tests passed, typecheck and build passed.

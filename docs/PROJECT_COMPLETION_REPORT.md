@@ -16,3 +16,10 @@
 3. Implement remaining Admin UI modules (`/admin/orders`, `/admin/inventory`, `/admin/payments`, `/admin/coupons`, `/admin/analytics`, `/admin/seo/*`).
 4. Implement Shipping adapter, GST invoice PDF generation, and notification delivery.
 5. Add Playwright E2E and automated replica-set integration tests in CI.
+
+
+## Phase 5.2 — Variant-Level Inventory Engine Complete
+
+- Variant-aware, transaction-safe, idempotent reservation engine implemented across `reservation.service.ts`, `inventoryLedger.model.ts`, `order.routes.ts`, `payment.routes.ts`, and `webhook.handler.ts`.
+- All ledger events (`reserve`, `release`, `confirm`, `expire`, plus schema support for `manual_adjust` and `return_restock`) are enforced exact-once via unique partial index on `idempotencyKey`.
+- Verified against live MongoDB Atlas replica set: **24 unit tests + 5 integration tests passing (29 total)**, typecheck and build clean.
