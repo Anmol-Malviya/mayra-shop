@@ -14,6 +14,7 @@ import { uploadRouter } from "./modules/uploads/upload.routes.js";
 import { cartRouter } from "./modules/cart/cart.routes.js";
 import { wishlistRouter } from "./modules/wishlist/wishlist.routes.js";
 import { paymentRouter } from "./modules/payments/payment.routes.js";
+import { handleRazorpayWebhook } from "./modules/payments/webhook.handler.js";
 
 export function createApp() {
   const app = express();
@@ -41,6 +42,13 @@ export function createApp() {
       standardHeaders: true,
       legacyHeaders: false,
     }),
+  );
+
+  // Register Razorpay webhook with raw body BEFORE global express.json()
+  app.post(
+    "/api/v1/payments/webhook",
+    express.raw({ type: "application/json", limit: "1mb" }),
+    handleRazorpayWebhook,
   );
 
   app.use(express.json({ limit: "1mb" }));

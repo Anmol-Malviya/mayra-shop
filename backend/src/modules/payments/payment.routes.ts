@@ -1,9 +1,11 @@
 import { Router } from "express";
 import { z } from "zod";
+import mongoose from "mongoose";
 import Razorpay from "razorpay";
 import { env } from "../../config/env.js";
 import { OrderModel, type IOrder } from "../orders/order.model.js";
-import { verifyRazorpayPaymentSignature, verifyRazorpayWebhookSignature } from "./razorpay.verify.js";
+import { verifyRazorpayPaymentSignature } from "./razorpay.verify.js";
+import { requireAuth } from "../../middleware/auth.js";
 import { sendSuccess } from "../../utils/response.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { validate } from "../../middleware/validate.js";
@@ -12,20 +14,20 @@ export const paymentRouter = Router();
 
 const createOrderSchema = z.object({
   body: z.object({
-    orderId: z.string().min(1),
+    orderId: z.string().refine((v) => mongoose.isValidObjectId(v), "Invalid orderId"),
   }),
 });
 
 const verifySchema = z.object({
   body: z.object({
-    orderId: z.string().min(1),
+    orderId: z.string().refine((v) => mongoose.isValidObjectId(v), "Invalid orderId"),
     razorpayOrderId: z.string().min(1),
     razorpayPaymentId: z.string().min(1),
     razorpaySignature: z.string().min(1),
   }),
 });
 
-const processedWebhookEvents = new Set<string>();
+paymentRouter.use(requireAuth);
 
 paymentRouter.post("/create-order", validate(createOrderSchema), async (req, res, next) => {
   try {
@@ -33,8 +35,28 @@ paymentRouter.post("/create-order", validate(createOrderSchema), async (req, res
       throw new ApiError(503, "RAZORPAY_NOT_CONFIGURED", "Razorpay credentials are not configured.");
     }
 
+    const userId = res.locals.authUser.userId as string;
     const order = await OrderModel.findById(req.body.orderId).lean<IOrder | null>();
     if (!order) throw new ApiError(404, "ORDER_NOT_FOUND", "Order not found.");
+    if (order.userId !== userId) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to this order.");
+    }
+    if (order.orderStatus === "cancelled") {
+      throw new ApiError(409, "ORDER_CANCELLED", "Cannot create payment for a cancelled order.");
+    }
+    if (order.paymentStatus === "captured" || order.paymentStatus === "refunded") {
+      throw new ApiError(409, "ORDER_ALREADY_PAID", "Order payment is already completed.");
+    }
+    if (order.razorpayOrderId) {
+      sendSuccess(res, {
+        orderId: order._id,
+        razorpayOrderId: order.razorpayOrderId,
+        amount: Math.round(order.total * 100),
+        currency: order.currency || "INR",
+        keyId: env.RAZORPAY_KEY_ID,
+      });
+      return;
+    }
 
     const razorpay = new Razorpay({
       key_id: env.RAZORPAY_KEY_ID,
@@ -47,7 +69,10 @@ paymentRouter.post("/create-order", validate(createOrderSchema), async (req, res
       receipt: order.orderNumber,
     });
 
-    await OrderModel.findByIdAndUpdate(order._id, { razorpayOrderId: rzpOrder.id });
+    await OrderModel.updateOne(
+      { _id: order._id, razorpayOrderId: { $exists: false } },
+      { $set: { razorpayOrderId: rzpOrder.id } },
+    );
 
     sendSuccess(res, {
       orderId: order._id,
@@ -67,20 +92,40 @@ paymentRouter.post("/verify", validate(verifySchema), async (req, res, next) => 
       throw new ApiError(503, "RAZORPAY_NOT_CONFIGURED", "Razorpay credentials are not configured.");
     }
 
+    const userId = res.locals.authUser.userId as string;
     const { orderId, razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
+
+    const existing = await OrderModel.findById(orderId).lean<IOrder | null>();
+    if (!existing) throw new ApiError(404, "ORDER_NOT_FOUND", "Order not found.");
+    if (existing.userId !== userId) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to this order.");
+    }
+    if (existing.razorpayOrderId !== razorpayOrderId) {
+      throw new ApiError(400, "ORDER_MISMATCH", "Razorpay order ID does not match internal order.");
+    }
+
     const isValid = verifyRazorpayPaymentSignature(
       razorpayOrderId,
       razorpayPaymentId,
       razorpaySignature,
       env.RAZORPAY_KEY_SECRET,
     );
-
     if (!isValid) {
       throw new ApiError(400, "INVALID_SIGNATURE", "Payment signature verification failed.");
     }
 
+    if (existing.paymentStatus === "captured") {
+      sendSuccess(res, { verified: true, alreadyConfirmed: true, order: existing });
+      return;
+    }
+
     const updated = await OrderModel.findOneAndUpdate(
-      { _id: orderId, razorpayOrderId, paymentStatus: { $ne: "captured" } },
+      {
+        _id: orderId,
+        userId,
+        razorpayOrderId,
+        paymentStatus: { $nin: ["captured", "refunded", "partially_refunded"] },
+      },
       {
         $set: {
           paymentStatus: "captured",
@@ -88,39 +133,23 @@ paymentRouter.post("/verify", validate(verifySchema), async (req, res, next) => 
           razorpayPaymentId,
         },
         $push: {
-          statusHistory: { from: "pending", to: "confirmed", reason: "Razorpay signature verified", at: new Date() },
+          statusHistory: {
+            from: existing.orderStatus,
+            to: "confirmed",
+            actorId: userId,
+            reason: "Razorpay signature verified",
+            at: new Date(),
+          },
         },
       },
       { new: true },
     ).lean();
 
+    if (!updated) {
+      throw new ApiError(409, "ORDER_STATE_CONFLICT", "Order state changed concurrently; retry reconciliation.");
+    }
+
     sendSuccess(res, { verified: true, order: updated });
-  } catch (err) {
-    next(err);
-  }
-});
-
-paymentRouter.post("/webhook", (req, res, next) => {
-  try {
-    const signature = req.header("x-razorpay-signature") ?? "";
-    const eventId = req.header("x-razorpay-event-id") ?? "";
-    const rawBody = JSON.stringify(req.body ?? {});
-
-    if (!env.RAZORPAY_WEBHOOK_SECRET) {
-      throw new ApiError(503, "WEBHOOK_NOT_CONFIGURED", "Razorpay webhook secret is not configured.");
-    }
-
-    if (!verifyRazorpayWebhookSignature(rawBody, signature, env.RAZORPAY_WEBHOOK_SECRET)) {
-      throw new ApiError(400, "INVALID_WEBHOOK_SIGNATURE", "Invalid Razorpay webhook signature.");
-    }
-
-    if (eventId && processedWebhookEvents.has(eventId)) {
-      sendSuccess(res, { duplicate: true });
-      return;
-    }
-    if (eventId) processedWebhookEvents.add(eventId);
-
-    sendSuccess(res, { received: true });
   } catch (err) {
     next(err);
   }
