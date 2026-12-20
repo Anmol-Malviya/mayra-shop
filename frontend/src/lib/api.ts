@@ -67,7 +67,7 @@ export async function fetchCategories(): Promise<Category[]> {
 
 export async function fetchCollections(): Promise<Collection[]> {
   try {
-    const res = await fetch(`${API_BASE}/collections`, { next: { revalidate: 900 } });
+    const res = await fetch(`${API_BASE}/collections`, { cache: "no-store" });
     if (!res.ok) return [];
     const json = (await res.json()) as ApiResponse<Collection[]>;
     return json.success ? json.data : [];

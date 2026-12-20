@@ -1,9 +1,13 @@
-import { fetchProducts } from "@/lib/api";
-import { FashionShowcase } from "@/components/showroom/FashionShowcase";
+import { Navbar } from "@/components/showroom/Navbar";
+import { InteractiveShowroomExperience } from "@/components/showroom/showcase/InteractiveShowroomExperience";
 
 export const revalidate = 300;
 
-export default async function HomePage() {
-  const products = await fetchProducts({ featured: "true", limit: "6" });
-  return <FashionShowcase products={products} />;
+export default function HomePage() {
+  return (
+    <main className="min-h-screen bg-white text-slate-900">
+      <Navbar />
+      <InteractiveShowroomExperience />
+    </main>
+  );
 }

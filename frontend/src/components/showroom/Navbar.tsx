@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import { Search, ShoppingBag } from "lucide-react";
 
 export function Navbar() {
+  const { isLoaded, isSignedIn } = useAuth();
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -38,7 +39,7 @@ export function Navbar() {
           >
             <ShoppingBag className="h-4 w-4" strokeWidth={1.75} />
           </Link>
-          <SignedOut>
+          {isLoaded && !isSignedIn && (
             <SignInButton mode="modal">
               <button
                 type="button"
@@ -47,10 +48,8 @@ export function Navbar() {
                 Sign In
               </button>
             </SignInButton>
-          </SignedOut>
-          <SignedIn>
-            <UserButton />
-          </SignedIn>
+          )}
+          {isLoaded && isSignedIn && <UserButton />}
         </div>
       </div>
     </header>
