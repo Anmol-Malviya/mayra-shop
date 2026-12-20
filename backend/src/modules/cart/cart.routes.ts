@@ -5,6 +5,7 @@ import { CartModel, type ICart } from "./cart.model.js";
 import { ProductModel, type IProduct } from "../products/product.model.js";
 import { sendSuccess } from "../../utils/response.js";
 import { ApiError } from "../../utils/ApiError.js";
+import { requireAuth } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 
 export const cartRouter = Router();
@@ -40,13 +41,83 @@ cartRouter.get("/", async (req, res, next) => {
       sendSuccess(res, { items: [], subtotal: 0 });
       return;
     }
-    const cart = await CartModel.findOne(owner).lean<ICart | null>();
+    const cart = await CartModel.findOne(owner)
+      .populate("items.productId", "name slug images basePrice salePrice status stock reservedQuantity variants")
+      .lean<ICart | null>();
     if (!cart) {
       sendSuccess(res, { items: [], subtotal: 0 });
       return;
     }
-    const subtotal = cart.items.reduce((sum: number, i: { unitPriceSnapshot: number; quantity: number }) => sum + i.unitPriceSnapshot * i.quantity, 0);
+    const subtotal = cart.items.reduce(
+      (sum: number, i: { unitPriceSnapshot: number; quantity: number }) =>
+        sum + i.unitPriceSnapshot * i.quantity,
+      0,
+    );
     sendSuccess(res, { ...cart, subtotal });
+  } catch (err) {
+    next(err);
+  }
+});
+
+cartRouter.post("/merge", requireAuth, async (req, res, next) => {
+  try {
+    const userId = res.locals.authUser.userId as string;
+    const guestSessionId = (req.body?.guestSessionId ?? req.header("x-guest-cart-id"))?.trim();
+    if (!guestSessionId || !/^[a-zA-Z0-9_-]{8,128}$/.test(guestSessionId)) {
+      sendSuccess(res, { merged: false, items: [] });
+      return;
+    }
+
+    const guestCart = await CartModel.findOne({ guestSessionId });
+    if (!guestCart || guestCart.items.length === 0) {
+      sendSuccess(res, { merged: false, items: [] });
+      return;
+    }
+
+    let userCart = await CartModel.findOne({ userId });
+    if (!userCart) {
+      userCart = await CartModel.create({ userId, items: [] });
+    }
+
+    for (const gItem of guestCart.items) {
+      const product = await ProductModel.findOne({
+        _id: gItem.productId,
+        status: "published",
+      }).lean<IProduct | null>();
+      if (!product) continue;
+
+      const hasVariants = (product.variants?.length ?? 0) > 0;
+      const variant = hasVariants ? product.variants.find((v) => v.sku === gItem.variantSku) : null;
+      if (hasVariants && (!variant || !variant.isActive)) continue;
+
+      const available = variant
+        ? Math.max(0, variant.stock - (variant.reservedQuantity ?? 0))
+        : Math.max(0, product.stock - (product.reservedQuantity ?? 0));
+      if (available <= 0) continue;
+
+      const price = variant?.priceOverride ?? product.salePrice ?? product.basePrice;
+      const existing = userCart.items.find(
+        (i: { productId: mongoose.Types.ObjectId; variantSku: string }) =>
+          String(i.productId) === String(gItem.productId) && i.variantSku === gItem.variantSku,
+      );
+      if (existing) {
+        existing.quantity = Math.min(available, Math.min(20, existing.quantity + gItem.quantity));
+        existing.unitPriceSnapshot = price;
+      } else {
+        userCart.items.push({
+          productId: gItem.productId,
+          variantSku: gItem.variantSku,
+          size: gItem.size,
+          color: gItem.color,
+          quantity: Math.min(available, gItem.quantity),
+          unitPriceSnapshot: price,
+        });
+      }
+    }
+
+    await userCart.save();
+    await CartModel.updateOne({ _id: guestCart._id }, { $set: { items: [] } });
+    sendSuccess(res, { merged: true, cart: userCart });
   } catch (err) {
     next(err);
   }

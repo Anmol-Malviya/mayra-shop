@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { Heart, Minus, Plus, ShoppingBag } from "lucide-react";
@@ -14,7 +14,7 @@ interface ProductDetailClientProps {
 }
 
 export function ProductDetailClient({ product, related }: ProductDetailClientProps) {
-  const { getToken, isSignedIn } = useAuth();
+  const { getToken, isSignedIn, isLoaded } = useAuth();
   const images = product.images?.length ? product.images : [];
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState(product.sizes?.[0] ?? "");
@@ -24,6 +24,23 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
   const [cartLoading, setCartLoading] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
+    let active = true;
+    (async () => {
+      const token = await getToken();
+      const res = await clientApi<{ productIds?: Array<string | { _id: string }> }>("/wishlist", { token });
+      if (!active || !res.ok || !res.data?.productIds) return;
+      const found = res.data.productIds.some((entry) =>
+        typeof entry === "string" ? entry === product._id : entry?._id === product._id,
+      );
+      setWishlisted(found);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [getToken, isLoaded, isSignedIn, product._id]);
 
   const hasVariants = (product.variants?.length ?? 0) > 0;
   const matchedVariant = hasVariants
