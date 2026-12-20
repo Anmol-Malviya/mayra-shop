@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@clerk/nextjs";
 import { Heart, Minus, Plus, ShoppingBag } from "lucide-react";
 import type { Product } from "@/lib/types";
+import { clientApi } from "@/lib/clientApi";
 import { ProductCard } from "./ProductCard";
 
 interface ProductDetailClientProps {
@@ -12,13 +14,16 @@ interface ProductDetailClientProps {
 }
 
 export function ProductDetailClient({ product, related }: ProductDetailClientProps) {
+  const { getToken, isSignedIn } = useAuth();
   const images = product.images?.length ? product.images : [];
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState(product.sizes?.[0] ?? "");
   const [selectedColor, setSelectedColor] = useState(product.colors?.[0] ?? "");
   const [quantity, setQuantity] = useState(1);
   const [wishlisted, setWishlisted] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [cartLoading, setCartLoading] = useState(false);
+  const [wishlistLoading, setWishlistLoading] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const matchedVariant = product.variants?.find(
     (v) =>
@@ -44,11 +49,52 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
 
   const activeImage = images[activeImageIdx];
 
-  const handleAddToCart = () => {
-    if (!isAvailable) return;
-    setFeedback(
-      `Ready for Phase 3 cart: ${quantity} × ${product.name} (${effectiveSku}). Checkout will connect in Phase 3.`,
-    );
+  const handleAddToCart = async () => {
+    if (!isAvailable || cartLoading) return;
+    setCartLoading(true);
+    setFeedback(null);
+    const token = isSignedIn ? await getToken() : null;
+    const res = await clientApi("/cart/items", {
+      method: "POST",
+      token,
+      body: {
+        productId: product._id,
+        variantSku: effectiveSku,
+        size: selectedSize,
+        color: selectedColor,
+        quantity,
+      },
+    });
+    setCartLoading(false);
+    if (res.ok) {
+      setFeedback({ type: "ok", text: `Added ${quantity} × ${product.name} to cart.` });
+    } else {
+      setFeedback({ type: "err", text: res.error ?? "Failed to add item to cart." });
+    }
+  };
+
+  const handleToggleWishlist = async () => {
+    if (wishlistLoading) return;
+    if (!isSignedIn) {
+      setFeedback({ type: "err", text: "Please sign in to save items to your wishlist." });
+      return;
+    }
+    setWishlistLoading(true);
+    setFeedback(null);
+    const token = await getToken();
+    const res = wishlisted
+      ? await clientApi(`/wishlist/items/${product._id}`, { method: "DELETE", token })
+      : await clientApi("/wishlist/items", { method: "POST", token, body: { productId: product._id } });
+    setWishlistLoading(false);
+    if (res.ok) {
+      setWishlisted(!wishlisted);
+      setFeedback({
+        type: "ok",
+        text: wishlisted ? "Removed from wishlist." : "Saved to wishlist.",
+      });
+    } else {
+      setFeedback({ type: "err", text: res.error ?? "Wishlist update failed." });
+    }
   };
 
   return (
@@ -194,19 +240,20 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
 
             <button
               type="button"
-              disabled={!isAvailable}
+              disabled={!isAvailable || cartLoading}
               onClick={handleAddToCart}
               className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-mayra-orange px-5 py-2.5 text-sm font-medium text-white transition hover:bg-mayra-orange-deep disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ShoppingBag className="h-4 w-4" strokeWidth={1.75} />
-              Add to Cart
+              {cartLoading ? "Adding..." : "Add to Cart"}
             </button>
 
             <button
               type="button"
+              disabled={wishlistLoading}
               aria-label="Toggle wishlist"
-              onClick={() => setWishlisted((w) => !w)}
-              className={`flex h-10 w-10 items-center justify-center rounded-lg border transition ${
+              onClick={handleToggleWishlist}
+              className={`flex h-10 w-10 items-center justify-center rounded-lg border transition disabled:opacity-40 ${
                 wishlisted
                   ? "border-mayra-orange bg-mayra-orange-soft text-mayra-orange"
                   : "border-slate-200 text-slate-600 hover:border-mayra-orange/50"
@@ -217,8 +264,14 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
           </div>
 
           {feedback && (
-            <p className="mt-4 rounded-lg border border-mayra-orange/20 bg-mayra-orange-soft/60 px-3.5 py-2.5 text-xs text-slate-700">
-              {feedback}
+            <p
+              className={`mt-4 rounded-lg border px-3.5 py-2.5 text-xs ${
+                feedback.type === "ok"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-red-200 bg-red-50 text-red-700"
+              }`}
+            >
+              {feedback.text}
             </p>
           )}
 
