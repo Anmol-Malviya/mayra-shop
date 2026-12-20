@@ -11,3 +11,11 @@
 ## Action Required Before Production
 - **Rotate secrets shared during development setup** in MongoDB Atlas, Cloudinary, and Clerk Dashboard before deploying to production.
 - **Razorpay test keys**: Verify full payment + webhook roundtrip in test mode prior to enabling live payments.
+
+
+## Phase 5.3 Security Update — Webhook & Idempotency Hardening
+
+- Webhook `payment.captured` no longer trusts the event name alone: provider `order_id`, `id`, integer paise `amount`, `currency`, and `status` are verified via `reconcileProviderPayment` before mutating order or inventory state.
+- Incomplete webhook payloads (`missing id/order_id`), cancelled-order captures, and mismatched `razorpayPaymentId` values are rejected and recorded as `failed` in `WebhookEventModel`.
+- `reserveStockAtomically` prevents cross-product / cross-SKU / cross-quantity idempotency key reuse with `409 IDEMPOTENCY_KEY_MISMATCH`.
+- CI runs replica-set integration tests against an isolated local `mongo:7` container with zero production credentials.

@@ -87,7 +87,21 @@ export async function reserveStockAtomically(params: {
     })
       .session(session)
       .lean<IInventoryReservation | null>();
-    if (existing) return existing;
+    if (existing) {
+      const sameProduct = String(existing.productId) === params.productId;
+      const sameSku = existing.variantSku === params.variantSku;
+      const sameQty = existing.quantity === params.quantity;
+      const sameOrder =
+        params.orderId === undefined || String(existing.orderId ?? "") === params.orderId;
+      if (!sameProduct || !sameSku || !sameQty || !sameOrder) {
+        throw new ApiError(
+          409,
+          "IDEMPOTENCY_KEY_MISMATCH",
+          "Idempotency key was already used with different reservation parameters.",
+        );
+      }
+      return existing;
+    }
 
     const product = await ProductModel.findOne({
       _id: params.productId,

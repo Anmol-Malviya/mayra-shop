@@ -342,4 +342,62 @@ describe.skipIf(!runIntegration)("MongoDB Replica-Set Integration Tests (Phase 5
     expect(after?.stock).toBe(0);
     expect(after?.reservedQuantity).toBe(0);
   });
+
+  it("enforces reservation idempotency and rejects mismatched reuse of the same key", async () => {
+    const { productId, skuActive } = await createVariantProduct({ stock: 3 });
+    const other = await createVariantProduct({ stock: 3 });
+    const idemKey = `it-idem-${Date.now()}-${crypto.randomBytes(2).toString("hex")}`;
+
+    const first = await reserveStockAtomically({
+      productId,
+      variantSku: skuActive,
+      quantity: 1,
+      idempotencyKey: idemKey,
+    });
+
+    // Same key and same payload -> returns same reservation
+    const replay = await reserveStockAtomically({
+      productId,
+      variantSku: skuActive,
+      quantity: 1,
+      idempotencyKey: idemKey,
+    });
+    expect(String(replay._id)).toBe(String(first._id));
+
+    // Same key with different SKU -> conflict
+    await expect(
+      reserveStockAtomically({
+        productId,
+        variantSku: "DIFFERENT-SKU",
+        quantity: 1,
+        idempotencyKey: idemKey,
+      }),
+    ).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_MISMATCH" });
+
+    // Same key with different quantity -> conflict
+    await expect(
+      reserveStockAtomically({
+        productId,
+        variantSku: skuActive,
+        quantity: 2,
+        idempotencyKey: idemKey,
+      }),
+    ).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_MISMATCH" });
+
+    // Same key with different product -> conflict
+    await expect(
+      reserveStockAtomically({
+        productId: other.productId,
+        variantSku: skuActive,
+        quantity: 1,
+        idempotencyKey: idemKey,
+      }),
+    ).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_MISMATCH" });
+
+    // Only one unit reserved, no extra ledger entries
+    const prod = await ProductModel.findById(productId).lean<IProduct>();
+    expect(prod?.variants.find((v) => v.sku === skuActive)?.reservedQuantity).toBe(1);
+    const ledger = await InventoryLedgerModel.find({ reservationId: first._id }).lean();
+    expect(ledger.length).toBe(1);
+  });
 });

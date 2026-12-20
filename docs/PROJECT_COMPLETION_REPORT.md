@@ -23,3 +23,11 @@
 - Variant-aware, transaction-safe, idempotent reservation engine implemented across `reservation.service.ts`, `inventoryLedger.model.ts`, `order.routes.ts`, `payment.routes.ts`, and `webhook.handler.ts`.
 - All ledger events (`reserve`, `release`, `confirm`, `expire`, plus schema support for `manual_adjust` and `return_restock`) are enforced exact-once via unique partial index on `idempotencyKey`.
 - Verified against live MongoDB Atlas replica set: **24 unit tests + 5 integration tests passing (29 total)**, typecheck and build clean.
+
+
+## Phase 5.3 — Payment Reconciliation, Idempotency & CI Reliability Complete
+
+- Hardened `reserveStockAtomically` idempotency checks and `webhook.handler.ts` provider reconciliation.
+- Added isolated `mongo:7` replica-set CI job (`backend-integration`) in `.github/workflows/ci.yml`.
+- Verified **33/33 backend tests passing** (27 unit + 6 live replica-set integration), typecheck and build clean.
+- Remaining credential-dependent item: live Razorpay API roundtrip requires test keys.

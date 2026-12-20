@@ -25,3 +25,11 @@
   - `payment.routes.ts` confirms active reservations atomically inside the same MongoDB transaction as payment capture.
   - `webhook.handler.ts` confirms active reservations on `payment.captured` and releases them on `payment.failed` inside a MongoDB transaction.
 - **Verification**: 24/24 unit tests passed, 5/5 live replica-set integration tests passed, typecheck and build passed.
+
+
+## Phase 5.3 Update — Reconciliation, Idempotency & CI
+
+- **Reservation idempotency**: `reserveStockAtomically` now compares `productId`, `variantSku`, `quantity`, and (when provided) `orderId` against any existing reservation with the same `idempotencyKey`, returning `409 IDEMPOTENCY_KEY_MISMATCH` on conflict.
+- **Webhook provider reconciliation**: `webhook.handler.ts` validates required `entity.id` / `entity.order_id`, runs `reconcileProviderPayment` (order ID, integer paise amount, currency, status) on `payment.captured`, rejects cancelled orders and `PAYMENT_ID_MISMATCH`, and executes order + reservation updates atomically in one MongoDB transaction.
+- **CI reliability**: Added `backend-integration` job in `.github/workflows/ci.yml` with isolated `mongo:7` replica set (`rs0`).
+- **Verification**: 27 unit tests + 6 live replica-set integration tests (**33/33 passed**).
