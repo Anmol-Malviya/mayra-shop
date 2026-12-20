@@ -1,0 +1,77 @@
+import type { ApiResponse, Category, Collection, PaginationMeta, Product } from "./types";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000/api/v1";
+
+export async function fetchProducts(params: Record<string, string> = {}): Promise<Product[]> {
+  const result = await fetchProductsWithMeta(params);
+  return result.items;
+}
+
+export async function fetchProductsWithMeta(
+  params: Record<string, string> = {},
+): Promise<{ items: Product[]; meta: PaginationMeta }> {
+  try {
+    const query = new URLSearchParams(params).toString();
+    const res = await fetch(`${API_BASE}/products${query ? `?${query}` : ""}`, {
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) {
+      return { items: [], meta: { page: 1, limit: 12, total: 0, totalPages: 0 } };
+    }
+    const json = (await res.json()) as ApiResponse<Product[]>;
+    return {
+      items: json.success ? json.data : [],
+      meta: json.meta ?? { page: 1, limit: 12, total: 0, totalPages: 0 },
+    };
+  } catch {
+    return { items: [], meta: { page: 1, limit: 12, total: 0, totalPages: 0 } };
+  }
+}
+
+export async function fetchProductBySlug(slug: string): Promise<Product | null> {
+  try {
+    const res = await fetch(`${API_BASE}/products/${encodeURIComponent(slug)}`, {
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as ApiResponse<Product>;
+    return json.success ? json.data : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchRelatedProducts(productId: string): Promise<Product[]> {
+  try {
+    const res = await fetch(`${API_BASE}/products/related/${encodeURIComponent(productId)}`, {
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as ApiResponse<Product[]>;
+    return json.success ? json.data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchCategories(): Promise<Category[]> {
+  try {
+    const res = await fetch(`${API_BASE}/categories`, { next: { revalidate: 900 } });
+    if (!res.ok) return [];
+    const json = (await res.json()) as ApiResponse<Category[]>;
+    return json.success ? json.data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchCollections(): Promise<Collection[]> {
+  try {
+    const res = await fetch(`${API_BASE}/collections`, { next: { revalidate: 900 } });
+    if (!res.ok) return [];
+    const json = (await res.json()) as ApiResponse<Collection[]>;
+    return json.success ? json.data : [];
+  } catch {
+    return [];
+  }
+}

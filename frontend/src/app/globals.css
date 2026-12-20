@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --mayra-orange: #e85d04;
+  --mayra-white: #ffffff;
+  --mayra-ink: #141414;
+}
+
+html,
+body {
+  background-color: #ffffff;
+  color: #141414;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
