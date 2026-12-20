@@ -15,6 +15,8 @@ export interface ICart extends Document {
   guestSessionId?: string;
   items: ICartItem[];
   couponCode?: string;
+  mergedAt?: Date;
+  mergedIntoUserId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -37,6 +39,8 @@ const cartSchema = new Schema<ICart>(
     guestSessionId: { type: String, index: true, sparse: true },
     items: [cartItemSchema],
     couponCode: { type: String, uppercase: true, trim: true },
+    mergedAt: { type: Date },
+    mergedIntoUserId: { type: String },
   },
   { timestamps: true },
 );
