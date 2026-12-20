@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Search, ShoppingBag, User } from "lucide-react";
+import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { Search, ShoppingBag } from "lucide-react";
 
 export function Navbar() {
   return (
@@ -37,13 +38,19 @@ export function Navbar() {
           >
             <ShoppingBag className="h-4 w-4" strokeWidth={1.75} />
           </Link>
-          <Link
-            href="/account"
-            aria-label="Customer account"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/80 text-slate-700 transition hover:border-mayra-orange/40 hover:text-mayra-orange"
-          >
-            <User className="h-4 w-4" strokeWidth={1.75} />
-          </Link>
+          <SignedOut>
+            <SignInButton mode="modal">
+              <button
+                type="button"
+                className="rounded-lg border border-mayra-orange/30 bg-mayra-orange-soft px-3 py-1.5 text-xs font-medium text-mayra-orange transition hover:bg-mayra-orange hover:text-white"
+              >
+                Sign In
+              </button>
+            </SignInButton>
+          </SignedOut>
+          <SignedIn>
+            <UserButton />
+          </SignedIn>
         </div>
       </div>
     </header>
