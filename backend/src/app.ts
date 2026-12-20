@@ -16,6 +16,7 @@ import { wishlistRouter } from "./modules/wishlist/wishlist.routes.js";
 import { paymentRouter } from "./modules/payments/payment.routes.js";
 import { handleRazorpayWebhook } from "./modules/payments/webhook.handler.js";
 import { orderRouter } from "./modules/orders/order.routes.js";
+import { addressRouter } from "./modules/addresses/address.routes.js";
 
 export function createApp() {
   const app = express();
@@ -63,6 +64,7 @@ export function createApp() {
   app.use("/api/v1/cart", cartRouter);
   app.use("/api/v1/wishlist", wishlistRouter);
   app.use("/api/v1/orders", orderRouter);
+  app.use("/api/v1/addresses", addressRouter);
   app.use("/api/v1/payments", paymentRouter);
 
   app.use(notFoundHandler);
