@@ -112,6 +112,9 @@ paymentRouter.post("/verify", validate(verifySchema), async (req, res, next) => 
     if (existing.razorpayOrderId !== razorpayOrderId) {
       throw new ApiError(400, "ORDER_MISMATCH", "Razorpay order ID does not match internal order.");
     }
+    if (existing.orderStatus === "cancelled") {
+      throw new ApiError(409, "ORDER_CANCELLED", "Cannot mark a cancelled order as paid.");
+    }
 
     const isValid = verifyRazorpayPaymentSignature(
       razorpayOrderId,
@@ -188,6 +191,11 @@ paymentRouter.post("/verify", validate(verifySchema), async (req, res, next) => 
         ).lean<IOrder | null>();
 
         if (!updated) {
+          const latest = await OrderModel.findById(orderId).session(session).lean<IOrder | null>();
+          if (latest?.paymentStatus === "captured" && latest.razorpayPaymentId === razorpayPaymentId) {
+            updated = latest;
+            return;
+          }
           throw new ApiError(409, "ORDER_STATE_CONFLICT", "Order state changed concurrently; retry reconciliation.");
         }
 

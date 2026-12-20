@@ -40,19 +40,34 @@ jobs:
         run: |
           docker rm -f mongo-rs || true
           docker run -d --name mongo-rs -p 27017:27017 mongo:7 mongod --replSet rs0 --bind_ip_all
+          READY=0
           for i in $(seq 1 30); do
             if docker exec mongo-rs mongosh --quiet --eval "db.adminCommand('ping').ok" | grep -q 1; then
+              READY=1
               break
             fi
             sleep 1
           done
+          if [ "$READY" -ne 1 ]; then
+            echo "ERROR: MongoDB failed to respond to ping within 30s"
+            docker logs mongo-rs || true
+            exit 1
+          fi
           docker exec mongo-rs mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+          IS_PRIMARY=0
           for i in $(seq 1 30); do
             if docker exec mongo-rs mongosh --quiet --eval "rs.status().members[0].stateStr" | grep -q PRIMARY; then
+              IS_PRIMARY=1
               break
             fi
             sleep 1
           done
+          if [ "$IS_PRIMARY" -ne 1 ]; then
+            echo "ERROR: MongoDB replica set did not reach PRIMARY state within 30s"
+            docker exec mongo-rs mongosh --quiet --eval "JSON.stringify(rs.status())" || true
+            exit 1
+          fi
+          echo "MongoDB replica set rs0 is PRIMARY and ready."
       - run: npm ci
       - run: npm run typecheck
       - run: npm test

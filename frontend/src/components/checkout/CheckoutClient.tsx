@@ -52,25 +52,93 @@ declare global {
 
 type PaymentUiState = "idle" | "creating" | "processing" | "verifying" | "success" | "failed" | "pending";
 
+const SDK_LOAD_TIMEOUT_MS = 10_000;
+
+function isValidOrderResponse(value: unknown): value is OrderResponse {
+  if (!value || typeof value !== "object") return false;
+  const obj = value as Record<string, unknown>;
+  return (
+    typeof obj._id === "string" &&
+    obj._id.length > 0 &&
+    typeof obj.orderNumber === "string" &&
+    typeof obj.total === "number" &&
+    Number.isFinite(obj.total) &&
+    typeof obj.currency === "string" &&
+    typeof obj.orderStatus === "string" &&
+    typeof obj.paymentStatus === "string"
+  );
+}
+
+function isValidRazorpayOrderResponse(value: unknown): value is RazorpayOrderResponse {
+  if (!value || typeof value !== "object") return false;
+  const obj = value as Record<string, unknown>;
+  return (
+    typeof obj.orderId === "string" &&
+    typeof obj.razorpayOrderId === "string" &&
+    obj.razorpayOrderId.length > 0 &&
+    typeof obj.amount === "number" &&
+    Number.isInteger(obj.amount) &&
+    obj.amount > 0 &&
+    typeof obj.currency === "string" &&
+    typeof obj.keyId === "string"
+  );
+}
+
+function isValidVerifyResponse(
+  value: unknown,
+  expectedOrderId: string,
+): value is { verified: true; order: OrderResponse } {
+  if (!value || typeof value !== "object") return false;
+  const obj = value as Record<string, unknown>;
+  return (
+    obj.verified === true &&
+    isValidOrderResponse(obj.order) &&
+    obj.order._id === expectedOrderId
+  );
+}
+
+function getSafeErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof DOMException && err.name === "AbortError") {
+    return "Request timed out. Your order is preserved; please refresh status before retrying.";
+  }
+  if (err instanceof TypeError) {
+    return "Network connection lost. Please check your internet connection and refresh order status.";
+  }
+  if (err instanceof Error && err.message) {
+    return err.message;
+  }
+  return fallback;
+}
+
 function loadRazorpaySdk(): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);
   if (window.Razorpay) return Promise.resolve(true);
 
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(ok);
+    };
+
+    const timer = window.setTimeout(() => finish(false), SDK_LOAD_TIMEOUT_MS);
+
     const existing = document.querySelector<HTMLScriptElement>(
       'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
     );
     if (existing) {
-      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)), { once: true });
-      existing.addEventListener("error", () => resolve(false), { once: true });
+      existing.addEventListener("load", () => finish(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener("error", () => finish(false), { once: true });
       return;
     }
 
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
     script.async = true;
-    script.onload = () => resolve(Boolean(window.Razorpay));
-    script.onerror = () => resolve(false);
+    script.onload = () => finish(Boolean(window.Razorpay));
+    script.onerror = () => finish(false);
     document.body.appendChild(script);
   });
 }
@@ -96,21 +164,40 @@ export function CheckoutClient() {
 
   useEffect(() => {
     if (!isLoaded) return;
+    let active = true;
     (async () => {
-      const token = isSignedIn ? await getToken() : null;
-      const res = await clientApi<CartData>("/cart", { token });
-      if (res.ok && res.data) {
-        setCart({ items: res.data.items ?? [], subtotal: res.data.subtotal ?? 0 });
+      try {
+        const token = isSignedIn ? await getToken() : null;
+        const res = await clientApi<CartData>("/cart", { token });
+        if (active && res.ok && res.data) {
+          setCart({ items: res.data.items ?? [], subtotal: res.data.subtotal ?? 0 });
+        }
+      } catch (err) {
+        if (active) {
+          setError(getSafeErrorMessage(err, "Unable to load your bag. Please refresh the page."));
+        }
+      } finally {
+        if (active) setLoading(false);
       }
-      setLoading(false);
     })();
+    return () => {
+      active = false;
+    };
   }, [getToken, isLoaded, isSignedIn]);
 
   const refreshOrderStatus = useCallback(
     async (orderId: string) => {
-      const token = await getToken();
-      const refreshed = await clientApi<OrderResponse>(`/orders/${orderId}`, { token });
-      if (refreshed.ok && refreshed.data) {
+      try {
+        const token = await getToken();
+        const refreshed = await clientApi<OrderResponse>(`/orders/${orderId}`, { token });
+        if (!refreshed.ok || !isValidOrderResponse(refreshed.data)) {
+          setPaymentState("pending");
+          setError(
+            refreshed.error ??
+              "Unable to confirm the latest order status right now. Do not place a duplicate order; try refreshing again shortly.",
+          );
+          return;
+        }
         setOrder(refreshed.data);
         if (refreshed.data.paymentStatus === "captured") {
           setPaymentState("success");
@@ -120,6 +207,14 @@ export function CheckoutClient() {
         } else {
           setPaymentState("pending");
         }
+      } catch (err) {
+        setPaymentState("pending");
+        setError(
+          getSafeErrorMessage(
+            err,
+            "Unable to refresh order status. If money was debited, wait a moment and click Refresh Status.",
+          ),
+        );
       }
     },
     [getToken],
@@ -130,87 +225,124 @@ export function CheckoutClient() {
       setPaymentState("processing");
       setError(null);
 
-      const sdkLoaded = await loadRazorpaySdk();
-      if (!sdkLoaded || !window.Razorpay) {
-        setPaymentState("pending");
-        setError("Unable to load Razorpay Checkout SDK. Please check your connection and retry.");
-        return;
-      }
+      try {
+        const sdkLoaded = await loadRazorpaySdk();
+        if (!sdkLoaded || !window.Razorpay) {
+          setPaymentState("pending");
+          setError("Unable to load Razorpay Checkout SDK. Please check your connection and retry.");
+          return;
+        }
 
-      const token = await getToken();
-      const rzpRes = await clientApi<RazorpayOrderResponse>("/payments/create-order", {
-        method: "POST",
-        token,
-        body: { orderId: internalOrder._id },
-      });
+        const token = await getToken();
+        const rzpRes = await clientApi<RazorpayOrderResponse>("/payments/create-order", {
+          method: "POST",
+          token,
+          body: { orderId: internalOrder._id },
+        });
 
-      if (!rzpRes.ok || !rzpRes.data) {
-        setPaymentState("pending");
-        setError(`Order ${internalOrder.orderNumber} is pending payment: ${rzpRes.error ?? "Unable to initialize Razorpay."}`);
-        return;
-      }
+        if (!rzpRes.ok || !isValidRazorpayOrderResponse(rzpRes.data)) {
+          setPaymentState("pending");
+          setError(
+            `Order ${internalOrder.orderNumber} is saved and pending payment: ${rzpRes.error ?? "Invalid payment initialization response."}`,
+          );
+          return;
+        }
 
-      const rzpData = rzpRes.data;
-      const key = rzpData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-      if (!key) {
-        setPaymentState("pending");
-        setError("Razorpay public key is not configured.");
-        return;
-      }
+        const rzpData = rzpRes.data;
+        const key = rzpData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+        if (!key) {
+          setPaymentState("pending");
+          setError("Razorpay public key is not configured.");
+          return;
+        }
 
-      const rzp = new window.Razorpay({
-        key,
-        amount: rzpData.amount,
-        currency: rzpData.currency,
-        order_id: rzpData.razorpayOrderId,
-        name: "MAYRA ETHNIC",
-        description: `Order ${internalOrder.orderNumber}`,
-        prefill: {
-          name: form.fullName || undefined,
-          contact: form.phone || undefined,
-        },
-        theme: { color: "#E85D04" },
-        modal: {
-          ondismiss: () => {
-            setPaymentState("pending");
-            setError("Payment window closed before completion. You can retry payment anytime.");
+        const rzp = new window.Razorpay({
+          key,
+          amount: rzpData.amount,
+          currency: rzpData.currency,
+          order_id: rzpData.razorpayOrderId,
+          name: "MAYRA ETHNIC",
+          description: `Order ${internalOrder.orderNumber}`,
+          prefill: {
+            name: form.fullName || undefined,
+            contact: form.phone || undefined,
           },
-        },
-        handler: async (response: RazorpayPaymentSuccess) => {
-          setPaymentState("verifying");
-          setError(null);
-          const verifyToken = await getToken();
-          const verifyRes = await clientApi<{ verified: boolean; order: OrderResponse }>("/payments/verify", {
-            method: "POST",
-            token: verifyToken,
-            body: {
-              orderId: internalOrder._id,
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
+          theme: { color: "#E85D04" },
+          modal: {
+            ondismiss: () => {
+              setPaymentState("pending");
+              setError("Payment window closed before completion. You can retry payment anytime.");
             },
-          });
+          },
+          handler: async (response: RazorpayPaymentSuccess) => {
+            setPaymentState("verifying");
+            setError(null);
+            try {
+              if (
+                !response?.razorpay_order_id ||
+                !response?.razorpay_payment_id ||
+                !response?.razorpay_signature
+              ) {
+                setPaymentState("pending");
+                setError(
+                  "Incomplete payment confirmation received. Please click Refresh Status before retrying.",
+                );
+                return;
+              }
 
-          if (!verifyRes.ok) {
-            setPaymentState("pending");
-            setError(
-              verifyRes.error ??
-                "Payment verification is still processing. Please refresh order status before retrying.",
-            );
-            return;
-          }
+              const verifyToken = await getToken();
+              const verifyRes = await clientApi<{ verified: boolean; order: OrderResponse }>(
+                "/payments/verify",
+                {
+                  method: "POST",
+                  token: verifyToken,
+                  body: {
+                    orderId: internalOrder._id,
+                    razorpayOrderId: response.razorpay_order_id,
+                    razorpayPaymentId: response.razorpay_payment_id,
+                    razorpaySignature: response.razorpay_signature,
+                  },
+                },
+              );
 
-          // Authoritatively refresh order state from backend instead of trusting frontend callback
-          await refreshOrderStatus(internalOrder._id);
-        },
-      });
+              if (!verifyRes.ok || !isValidVerifyResponse(verifyRes.data, internalOrder._id)) {
+                setPaymentState("pending");
+                setError(
+                  verifyRes.error ??
+                    "Payment verification returned an unexpected response. If money was debited, click Refresh Status before retrying.",
+                );
+                return;
+              }
 
-      rzp.on("payment.failed", (resp) => {
-        setPaymentState("failed");
-        setError(resp.error?.description ?? "Payment failed at the provider. Please retry.");
-      });
+              // Authoritatively refresh order state from backend instead of trusting frontend callback
+              await refreshOrderStatus(internalOrder._id);
+            } catch (err) {
+              setPaymentState("pending");
+              setError(
+                getSafeErrorMessage(
+                  err,
+                  "Payment verification was interrupted. If money was debited, click Refresh Status before retrying.",
+                ),
+              );
+            }
+          },
+        });
 
-      rzp.open();
+        rzp.on("payment.failed", (resp) => {
+          setPaymentState("failed");
+          setError(resp.error?.description ?? "Payment failed at the provider. Please retry.");
+        });
+
+        rzp.open();
+      } catch (err) {
+        setPaymentState("pending");
+        setError(
+          getSafeErrorMessage(
+            err,
+            `Order ${internalOrder.orderNumber} is preserved. Unable to launch payment right now; please retry.`,
+          ),
+        );
+      }
     },
     [form.fullName, form.phone, getToken, refreshOrderStatus],
   );
@@ -225,40 +357,49 @@ export function CheckoutClient() {
 
     setPaymentState("creating");
     setError(null);
-    const token = await getToken();
-    const res = await clientApi<OrderResponse>("/orders", {
-      method: "POST",
-      token,
-      headers: { "x-idempotency-key": idempotencyKey },
-      body: {
-        items: cart.items.map((i) => ({
-          productId: i.productId,
-          variantSku: i.variantSku,
-          quantity: i.quantity,
-        })),
-        shippingAddress: {
-          fullName: form.fullName,
-          phone: form.phone,
-          line1: form.line1,
-          city: form.city,
-          state: form.state,
-          pincode: form.pincode,
-          country: "IN",
+    let createdOrder: OrderResponse | null = null;
+    try {
+      const token = await getToken();
+      const res = await clientApi<OrderResponse>("/orders", {
+        method: "POST",
+        token,
+        headers: { "x-idempotency-key": idempotencyKey },
+        body: {
+          items: cart.items.map((i) => ({
+            productId: i.productId,
+            variantSku: i.variantSku,
+            quantity: i.quantity,
+          })),
+          shippingAddress: {
+            fullName: form.fullName,
+            phone: form.phone,
+            line1: form.line1,
+            city: form.city,
+            state: form.state,
+            pincode: form.pincode,
+            country: "IN",
+          },
+          couponCode: form.couponCode.trim() || undefined,
+          paymentMethod: "razorpay",
+          idempotencyKey,
         },
-        couponCode: form.couponCode.trim() || undefined,
-        paymentMethod: "razorpay",
-        idempotencyKey,
-      },
-    });
+      });
 
-    if (!res.ok || !res.data) {
+      if (!res.ok || !isValidOrderResponse(res.data)) {
+        setPaymentState("idle");
+        setError(res.error ?? "Order creation failed. Please try again.");
+        return;
+      }
+
+      createdOrder = res.data;
+      setOrder(createdOrder);
+    } catch (err) {
       setPaymentState("idle");
-      setError(res.error ?? "Order creation failed.");
+      setError(getSafeErrorMessage(err, "Order creation failed. Please check your connection and try again."));
       return;
     }
 
-    setOrder(res.data);
-    await openRazorpayCheckout(res.data);
+    await openRazorpayCheckout(createdOrder);
   };
 
   if (loading) return <p className="mt-8 text-sm text-slate-500">Loading checkout...</p>;

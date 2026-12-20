@@ -11,6 +11,8 @@ import { InventoryReservationModel } from "../inventory/reservation.model.js";
 import { confirmReservationOnce, releaseReservationOnce } from "../inventory/reservation.service.js";
 import { sendError, sendSuccess } from "../../utils/response.js";
 
+const STALE_PROCESSING_MS = 5 * 60 * 1000;
+
 export async function handleRazorpayWebhook(req: Request, res: Response): Promise<void> {
   if (!env.RAZORPAY_WEBHOOK_SECRET) {
     sendError(res, 503, "WEBHOOK_NOT_CONFIGURED", "Razorpay webhook secret is not configured.");
@@ -67,12 +69,32 @@ export async function handleRazorpayWebhook(req: Request, res: Response): Promis
   } catch (err: unknown) {
     const mongoErr = err as { code?: number };
     if (mongoErr?.code === 11000) {
-      sendSuccess(res, { duplicate: true, eventId: effectiveEventId });
+      const staleBefore = new Date(Date.now() - STALE_PROCESSING_MS);
+      const reclaimed = await WebhookEventModel.findOneAndUpdate(
+        {
+          eventId: effectiveEventId,
+          $or: [
+            { status: "failed" },
+            { status: "processing", receivedAt: { $lte: staleBefore } },
+          ],
+        },
+        {
+          $set: { status: "processing", receivedAt: new Date() },
+          $unset: { errorMessage: 1 },
+        },
+        { new: true },
+      ).lean();
+
+      if (!reclaimed) {
+        sendSuccess(res, { duplicate: true, eventId: effectiveEventId });
+        return;
+      }
+      logger.warn({ eventId: effectiveEventId }, "Reclaimed stale or failed webhook event for retry");
+    } else {
+      logger.error({ err, eventId: effectiveEventId }, "Failed to persist webhook event");
+      sendError(res, 500, "WEBHOOK_PERSIST_ERROR", "Could not durably record webhook event.");
       return;
     }
-    logger.error({ err, eventId: effectiveEventId }, "Failed to persist webhook event");
-    sendError(res, 500, "WEBHOOK_PERSIST_ERROR", "Could not durably record webhook event.");
-    return;
   }
 
   try {
