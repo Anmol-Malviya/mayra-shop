@@ -4,7 +4,8 @@ import { env } from "../../config/env.js";
 import { logger } from "../../config/logger.js";
 import { WebhookEventModel } from "./webhookEvent.model.js";
 import { verifyRazorpayWebhookSignature } from "./razorpay.verify.js";
-import { OrderModel } from "../orders/order.model.js";
+import { canApplyPaymentEvent } from "./reconciliation.js";
+import { OrderModel, type IOrder } from "../orders/order.model.js";
 import { sendError, sendSuccess } from "../../utils/response.js";
 
 export async function handleRazorpayWebhook(req: Request, res: Response): Promise<void> {
@@ -60,46 +61,45 @@ export async function handleRazorpayWebhook(req: Request, res: Response): Promis
 
   try {
     const entity = payload.payload?.payment?.entity;
-    if (eventType === "payment.captured" && entity?.order_id && entity?.id) {
-      await OrderModel.findOneAndUpdate(
-        {
-          razorpayOrderId: entity.order_id,
-          paymentStatus: { $nin: ["captured", "refunded", "partially_refunded"] },
-        },
-        {
-          $set: {
-            paymentStatus: "captured",
-            orderStatus: "confirmed",
-            razorpayPaymentId: entity.id,
-          },
-          $push: {
-            statusHistory: {
-              from: "pending",
-              to: "confirmed",
-              reason: `Webhook ${eventType} (${effectiveEventId})`,
-              at: new Date(),
+    if ((eventType === "payment.captured" || eventType === "payment.failed") && entity?.order_id) {
+      const order = await OrderModel.findOne({ razorpayOrderId: entity.order_id }).lean<IOrder | null>();
+      if (order && canApplyPaymentEvent(order.paymentStatus, eventType)) {
+        if (eventType === "payment.captured" && entity.id) {
+          await OrderModel.findOneAndUpdate(
+            { _id: order._id, paymentStatus: { $nin: ["captured", "refunded", "partially_refunded", "disputed"] } },
+            {
+              $set: {
+                paymentStatus: "captured",
+                orderStatus: "confirmed",
+                razorpayPaymentId: entity.id,
+              },
+              $push: {
+                statusHistory: {
+                  from: order.orderStatus,
+                  to: "confirmed",
+                  reason: `Webhook ${eventType} (${effectiveEventId})`,
+                  at: new Date(),
+                },
+              },
             },
-          },
-        },
-      );
-    } else if (eventType === "payment.failed" && entity?.order_id) {
-      await OrderModel.findOneAndUpdate(
-        {
-          razorpayOrderId: entity.order_id,
-          paymentStatus: { $nin: ["captured", "refunded", "partially_refunded"] },
-        },
-        {
-          $set: { paymentStatus: "failed" },
-          $push: {
-            statusHistory: {
-              from: "pending",
-              to: "pending",
-              reason: `Webhook ${eventType} (${effectiveEventId})`,
-              at: new Date(),
+          );
+        } else if (eventType === "payment.failed") {
+          await OrderModel.findOneAndUpdate(
+            { _id: order._id, paymentStatus: { $nin: ["captured", "refunded", "partially_refunded", "disputed"] } },
+            {
+              $set: { paymentStatus: "failed" },
+              $push: {
+                statusHistory: {
+                  from: order.orderStatus,
+                  to: order.orderStatus,
+                  reason: `Webhook ${eventType} (${effectiveEventId})`,
+                  at: new Date(),
+                },
+              },
             },
-          },
-        },
-      );
+          );
+        }
+      }
     }
 
     await WebhookEventModel.updateOne(

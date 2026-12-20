@@ -5,6 +5,7 @@ import Razorpay from "razorpay";
 import { env } from "../../config/env.js";
 import { OrderModel, type IOrder } from "../orders/order.model.js";
 import { verifyRazorpayPaymentSignature } from "./razorpay.verify.js";
+import { reconcileProviderPayment } from "./reconciliation.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { sendSuccess } from "../../utils/response.js";
 import { ApiError } from "../../utils/ApiError.js";
@@ -117,6 +118,31 @@ paymentRouter.post("/verify", validate(verifySchema), async (req, res, next) => 
     if (existing.paymentStatus === "captured") {
       sendSuccess(res, { verified: true, alreadyConfirmed: true, order: existing });
       return;
+    }
+
+    if (!env.RAZORPAY_KEY_ID) {
+      throw new ApiError(503, "RAZORPAY_NOT_CONFIGURED", "Razorpay key ID is not configured.");
+    }
+
+    const razorpay = new Razorpay({
+      key_id: env.RAZORPAY_KEY_ID,
+      key_secret: env.RAZORPAY_KEY_SECRET,
+    });
+    const providerPayment = await razorpay.payments.fetch(razorpayPaymentId);
+    const reconciliation = reconcileProviderPayment({
+      internalTotalRupees: existing.total,
+      internalCurrency: existing.currency || "INR",
+      expectedRazorpayOrderId: razorpayOrderId,
+      providerPayment: {
+        id: providerPayment.id,
+        order_id: providerPayment.order_id,
+        amount: Number(providerPayment.amount),
+        currency: providerPayment.currency,
+        status: providerPayment.status,
+      },
+    });
+    if (!reconciliation.ok) {
+      throw new ApiError(409, reconciliation.reason ?? "RECONCILIATION_FAILED", "Provider payment reconciliation failed.");
     }
 
     const updated = await OrderModel.findOneAndUpdate(
