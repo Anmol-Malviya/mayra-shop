@@ -52,14 +52,22 @@ export async function clientApi<T>(
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
     const json = (await res.json().catch(() => null)) as
-      | { success?: boolean; data?: T; error?: { message?: string } }
+      | {
+          success?: boolean;
+          data?: T;
+          error?: { message?: string; details?: Array<{ path?: (string | number)[]; message?: string }> };
+        }
       | null;
 
     if (!res.ok || !json?.success) {
+      const firstDetail = json?.error?.details?.[0];
+      const detailText = firstDetail?.message
+        ? ` (${firstDetail.path?.filter((p) => p !== "body").join(".") || "field"}: ${firstDetail.message})`
+        : "";
       return {
         ok: false,
         status: res.status,
-        error: json?.error?.message ?? `Request failed (${res.status})`,
+        error: `${json?.error?.message ?? `Request failed (${res.status})`}${detailText}`,
       };
     }
     return { ok: true, status: res.status, data: json.data };

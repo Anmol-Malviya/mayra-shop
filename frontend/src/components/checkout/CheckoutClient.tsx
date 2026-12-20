@@ -7,10 +7,14 @@ import { ShieldCheck } from "lucide-react";
 import { clientApi } from "@/lib/clientApi";
 
 interface CartItem {
-  productId: string;
+  productId: string | { _id: string; name?: string };
   variantSku: string;
   quantity: number;
   unitPriceSnapshot: number;
+}
+
+function getCartProductId(productId: CartItem["productId"]): string {
+  return typeof productId === "string" ? productId : productId._id;
 }
 
 interface CartData {
@@ -373,17 +377,20 @@ export function CheckoutClient() {
         headers: { "x-idempotency-key": activeIdempotencyKey },
         body: {
           items: cart.items.map((i) => ({
-            productId: i.productId,
+            productId: getCartProductId(i.productId),
             variantSku: i.variantSku,
             quantity: i.quantity,
           })),
           shippingAddress: {
-            fullName: form.fullName,
-            phone: form.phone,
-            line1: form.line1,
-            city: form.city,
-            state: form.state,
-            pincode: form.pincode,
+            fullName: form.fullName.trim(),
+            phone: form.phone
+              .replace(/\D/g, "")
+              .replace(/^91(?=\d{10}$)/, "")
+              .replace(/^0(?=\d{10}$)/, ""),
+            line1: form.line1.trim(),
+            city: form.city.trim(),
+            state: form.state.trim(),
+            pincode: form.pincode.trim(),
             country: "IN",
           },
           couponCode: form.couponCode.trim() || undefined,
@@ -504,7 +511,7 @@ export function CheckoutClient() {
             <p className="text-slate-500">Your bag is empty.</p>
           ) : (
             cart.items.map((item) => (
-              <div key={`${item.productId}:${item.variantSku}`} className="flex justify-between">
+              <div key={`${getCartProductId(item.productId)}:${item.variantSku}`} className="flex justify-between">
                 <span>
                   {item.variantSku} × {item.quantity}
                 </span>
