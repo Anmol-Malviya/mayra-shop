@@ -598,7 +598,7 @@ export function ShowroomRunway({
                     : `Select ${model.outfitName}`
                 }
                 aria-pressed={isCenter && isFocused}
-                className="group absolute bottom-[2.2svh] left-1/2 aspect-[2/3] h-[clamp(260px,50svh,420px)] origin-bottom cursor-pointer select-none will-change-[transform,opacity] focus:outline-none sm:h-[clamp(320px,58svh,540px)] lg:left-[60%] lg:h-[clamp(340px,67svh,640px)]"
+                className="group absolute bottom-[2.2svh] left-1/2 aspect-[2/3] h-[clamp(225px,46svh,420px)] origin-bottom cursor-pointer select-none will-change-[transform,opacity] focus:outline-none sm:h-[clamp(320px,58svh,540px)] lg:left-[60%] lg:h-[clamp(340px,67svh,640px)]"
               >
                 {/* Grounded soft elliptical showroom floor shadow */}
                 <div
@@ -674,7 +674,7 @@ export function ShowroomRunway({
                           {open && (
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className="absolute left-9 top-1/2 z-30 w-48 -translate-y-1/2 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-left shadow-[0_8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md"
+                              className="absolute left-1/2 top-9 z-30 w-40 -translate-x-1/2 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-left shadow-[0_8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md sm:left-9 sm:top-1/2 sm:w-48 sm:-translate-x-0 sm:-translate-y-1/2"
                             >
                               <p className="text-[11px] font-semibold text-slate-900">
                                 {spot.label}
@@ -743,7 +743,7 @@ export function ShowroomRunway({
 
       {/* Subtle interaction hint aligned right */}
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-[2svh] z-30 flex items-center justify-end px-[5vw] transition-opacity duration-500 ${
+        className={`pointer-events-none absolute inset-x-0 bottom-[3.6svh] z-30 flex items-center justify-end px-[5vw] transition-opacity duration-500 lg:bottom-[2.2svh] ${
           dimmed ? "opacity-0" : "opacity-100"
         }`}
       >

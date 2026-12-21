@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
-import { Heart, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Heart, Minus, Plus, ShoppingBag, X } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { clientApi } from "@/lib/clientApi";
 import { ProductCard } from "./ProductCard";
@@ -15,8 +15,14 @@ interface ProductDetailClientProps {
 
 export function ProductDetailClient({ product, related }: ProductDetailClientProps) {
   const { getToken, isSignedIn, isLoaded } = useAuth();
-  const images = product.images?.length ? product.images : [];
-  const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const sortedImages = [...(product.images ?? [])].sort(
+    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0),
+  );
+  const heroImage = sortedImages.find((img) => img.isPrimary) ?? sortedImages[0];
+  const secondaryImages = heroImage
+    ? sortedImages.filter((img) => img.url !== heroImage.url)
+    : [];
+  const [lightboxUrl, setLightboxUrl] = useState<{ url: string; alt: string } | null>(null);
   const [selectedSize, setSelectedSize] = useState(product.sizes?.[0] ?? "");
   const [selectedColor, setSelectedColor] = useState(product.colors?.[0] ?? "");
   const [quantity, setQuantity] = useState(1);
@@ -71,7 +77,14 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
     ? Math.round(((product.basePrice - product.salePrice!) / product.basePrice) * 100)
     : 0;
 
-  const activeImage = images[activeImageIdx];
+  useEffect(() => {
+    if (!lightboxUrl) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxUrl(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxUrl]);
 
   const handleAddToCart = async () => {
     if (!isAvailable || cartLoading) return;
@@ -123,50 +136,62 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-slate-500">
+      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
         <Link href="/" className="hover:text-mayra-orange">Home</Link>
         <span>/</span>
         <Link href="/shop" className="hover:text-mayra-orange">Shop</Link>
         <span>/</span>
-        <span className="text-slate-900">{product.name}</span>
+        <span className="min-w-0 break-words text-slate-900">{product.name}</span>
       </nav>
 
       <div className="grid gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-slate-50">
-            {activeImage ? (
+        <div className="space-y-4 lg:col-span-7">
+          {heroImage ? (
+            <button
+              type="button"
+              onClick={() => setLightboxUrl({ url: heroImage.url, alt: heroImage.alt || product.name })}
+              aria-label={`Zoom ${heroImage.alt || product.name}`}
+              className="group block w-full overflow-hidden rounded-2xl border border-slate-200/70 bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
+            >
               <img
-                src={activeImage.url}
-                alt={activeImage.alt || product.name}
-                className="aspect-[4/5] w-full object-cover"
+                src={heroImage.url}
+                alt={heroImage.alt || product.name}
+                className="aspect-[2/3] w-full object-cover object-top transition duration-500 ease-out group-hover:scale-[1.02]"
               />
-            ) : (
-              <div className="flex aspect-[4/5] w-full items-center justify-center bg-mayra-orange-soft/50 text-sm font-medium tracking-[0.3em] text-mayra-orange">
-                MAYRA ETHNIC
-              </div>
-            )}
-          </div>
+            </button>
+          ) : (
+            <div className="flex aspect-[2/3] w-full items-center justify-center rounded-2xl border border-slate-200/70 bg-mayra-orange-soft/50 text-sm font-medium tracking-[0.3em] text-mayra-orange">
+              MAYRA ETHNIC
+            </div>
+          )}
 
-          {images.length > 1 && (
-            <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
-              {images.map((img, idx) => (
+          {secondaryImages.length > 0 && (
+            <div
+              className={`grid gap-4 ${
+                secondaryImages.length === 1 ? "grid-cols-1" : "grid-cols-2"
+              }`}
+            >
+              {secondaryImages.map((img, idx) => (
                 <button
                   key={`${img.url}-${idx}`}
                   type="button"
-                  onClick={() => setActiveImageIdx(idx)}
-                  aria-label={`View image ${idx + 1}`}
-                  className={`h-20 w-16 shrink-0 overflow-hidden rounded-lg border transition ${
-                    idx === activeImageIdx ? "border-mayra-orange ring-1 ring-mayra-orange" : "border-slate-200"
-                  }`}
+                  onClick={() => setLightboxUrl({ url: img.url, alt: img.alt || product.name })}
+                  aria-label={`Zoom ${img.alt || `${product.name} view ${idx + 2}`}`}
+                  className="group block w-full overflow-hidden rounded-2xl border border-slate-200/70 bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
                 >
-                  <img src={img.url} alt={img.alt || product.name} className="h-full w-full object-cover" />
+                  <img
+                    src={img.url}
+                    alt={img.alt || `${product.name} view ${idx + 2}`}
+                    loading="lazy"
+                    className="aspect-[2/3] w-full object-cover object-top transition duration-500 ease-out group-hover:scale-[1.03]"
+                  />
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-5 lg:sticky lg:top-24 lg:self-start">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-mayra-orange">
             {product.categorySlug}
           </p>
@@ -175,7 +200,7 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
           </h1>
           <p className="mt-1 text-xs text-slate-500">SKU: {effectiveSku}</p>
 
-          <div className="mt-5 flex items-baseline gap-3">
+          <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="text-2xl font-semibold text-slate-900">
               {product.currency} {effectivePrice.toLocaleString("en-IN")}
             </span>
@@ -241,13 +266,13 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
             </div>
           )}
 
-          <div className="mt-6 flex items-center gap-3">
-            <div className="inline-flex items-center rounded-lg border border-slate-200">
+          <div className="mt-6 flex flex-wrap items-center gap-3 sm:flex-nowrap">
+            <div className="inline-flex h-11 shrink-0 items-center rounded-lg border border-slate-200">
               <button
                 type="button"
                 aria-label="Decrease quantity"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="px-3 py-2 text-slate-600 hover:text-mayra-orange"
+                className="flex h-full items-center justify-center px-3 text-slate-600 hover:text-mayra-orange"
               >
                 <Minus className="h-4 w-4" strokeWidth={1.75} />
               </button>
@@ -256,7 +281,7 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
                 type="button"
                 aria-label="Increase quantity"
                 onClick={() => setQuantity((q) => Math.min(Math.max(1, effectiveStock), q + 1))}
-                className="px-3 py-2 text-slate-600 hover:text-mayra-orange"
+                className="flex h-full items-center justify-center px-3 text-slate-600 hover:text-mayra-orange"
               >
                 <Plus className="h-4 w-4" strokeWidth={1.75} />
               </button>
@@ -266,9 +291,9 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
               type="button"
               disabled={!isAvailable || cartLoading}
               onClick={handleAddToCart}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-mayra-orange px-5 py-2.5 text-sm font-medium text-white transition hover:bg-mayra-orange-deep disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-11 min-w-[140px] flex-1 items-center justify-center gap-2 rounded-lg bg-mayra-orange px-5 text-sm font-medium text-white transition hover:bg-mayra-orange-deep disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <ShoppingBag className="h-4 w-4" strokeWidth={1.75} />
+              <ShoppingBag className="h-4 w-4 shrink-0" strokeWidth={1.75} />
               {cartLoading ? "Adding..." : "Add to Cart"}
             </button>
 
@@ -277,7 +302,7 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
               disabled={wishlistLoading}
               aria-label="Toggle wishlist"
               onClick={handleToggleWishlist}
-              className={`flex h-10 w-10 items-center justify-center rounded-lg border transition disabled:opacity-40 ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition disabled:opacity-40 ${
                 wishlisted
                   ? "border-mayra-orange bg-mayra-orange-soft text-mayra-orange"
                   : "border-slate-200 text-slate-600 hover:border-mayra-orange/50"
@@ -331,12 +356,37 @@ export function ProductDetailClient({ product, related }: ProductDetailClientPro
       {related.length > 0 && (
         <section className="mt-16 border-t border-slate-200/80 pt-10">
           <h2 className="text-xl font-semibold text-slate-900">Related Garments</h2>
-          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 sm:gap-6 lg:grid-cols-4">
             {related.map((item) => (
               <ProductCard key={item._id} product={item} />
             ))}
           </div>
         </section>
+      )}
+
+      {lightboxUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxUrl.alt}
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            aria-label="Close image preview"
+            className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:right-5 sm:top-5"
+          >
+            <X className="h-5 w-5" strokeWidth={1.75} />
+          </button>
+          <img
+            src={lightboxUrl.url}
+            alt={lightboxUrl.alt}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90svh] w-auto max-w-full rounded-xl object-contain shadow-2xl"
+          />
+        </div>
       )}
     </div>
   );

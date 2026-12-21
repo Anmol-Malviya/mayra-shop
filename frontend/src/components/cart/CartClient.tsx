@@ -106,7 +106,7 @@ export function CartClient() {
       )}
 
       {cart.items.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200/70 bg-white p-12 text-center">
+        <div className="rounded-2xl border border-slate-200/70 bg-white p-6 text-center sm:p-12">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-mayra-orange-soft text-mayra-orange">
             <ShoppingBag className="h-5 w-5" strokeWidth={1.75} />
           </div>
@@ -134,9 +134,9 @@ export function CartClient() {
               return (
                 <div
                   key={item._id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/70 bg-white p-4"
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/70 bg-white p-3.5 sm:p-4"
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
                     <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-200/70 bg-slate-50">
                       {img ? (
                         <img src={img.url} alt={img.alt || name} className="h-full w-full object-cover" />
@@ -146,18 +146,18 @@ export function CartClient() {
                         </div>
                       )}
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       {slug ? (
                         <Link
                           href={`/shop/${slug}`}
-                          className="text-sm font-semibold text-slate-900 hover:text-mayra-orange"
+                          className="block break-words text-sm font-semibold text-slate-900 hover:text-mayra-orange"
                         >
                           {name}
                         </Link>
                       ) : (
-                        <p className="text-sm font-semibold text-slate-900">{name}</p>
+                        <p className="break-words text-sm font-semibold text-slate-900">{name}</p>
                       )}
-                      <p className="text-xs text-slate-500">
+                      <p className="break-all text-xs text-slate-500">
                         {[item.size, item.color, item.variantSku].filter(Boolean).join(" · ")}
                       </p>
                       {unavailable && (
@@ -207,7 +207,7 @@ export function CartClient() {
             })}
           </div>
 
-          <aside className="rounded-2xl border border-slate-200/70 bg-white p-6 lg:col-span-4">
+          <aside className="rounded-2xl border border-slate-200/70 bg-white p-4 sm:p-6 lg:col-span-4">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-900">
               Order Summary
             </h2>

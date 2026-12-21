@@ -56,8 +56,8 @@ export function ShopCatalog({ products, meta, categories, collections }: ShopCat
           </h1>
         </div>
 
-        <form onSubmit={handleSearch} className="flex w-full gap-2 md:w-80">
-          <div className="relative flex-1">
+        <form onSubmit={handleSearch} className="flex w-full min-w-0 gap-2 md:w-80">
+          <div className="relative min-w-0 flex-1">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
               strokeWidth={1.75}
@@ -68,27 +68,27 @@ export function ShopCatalog({ products, meta, categories, collections }: ShopCat
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search kurtas, SKU..."
               aria-label="Search products"
-              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-mayra-orange"
+              className="w-full min-w-0 rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-mayra-orange"
             />
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-mayra-orange px-4 py-2 text-sm font-medium text-white transition hover:bg-mayra-orange-deep"
+            className="shrink-0 rounded-lg bg-mayra-orange px-3.5 py-2 text-sm font-medium text-white transition hover:bg-mayra-orange-deep sm:px-4"
           >
             Search
           </button>
         </form>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <SlidersHorizontal className="mr-1 h-4 w-4 text-slate-500" strokeWidth={1.75} />
+          <SlidersHorizontal className="mr-1 hidden h-4 w-4 text-slate-500 sm:inline-block" strokeWidth={1.75} />
 
           <select
             aria-label="Filter by category"
             value={activeCategory}
             onChange={(e) => updateParam("category", e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-mayra-orange"
+            className="w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-mayra-orange sm:w-auto sm:py-1.5"
           >
             <option value="">All Categories</option>
             {categories.map((cat) => (
@@ -102,7 +102,7 @@ export function ShopCatalog({ products, meta, categories, collections }: ShopCat
             aria-label="Filter by collection"
             value={activeCollection}
             onChange={(e) => updateParam("collection", e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-mayra-orange"
+            className="w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-mayra-orange sm:w-auto sm:py-1.5"
           >
             <option value="">All Collections</option>
             {collections.map((col) => (
@@ -112,7 +112,7 @@ export function ShopCatalog({ products, meta, categories, collections }: ShopCat
             ))}
           </select>
 
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 sm:py-1.5">
             <input
               type="checkbox"
               checked={activeInStock}
@@ -138,7 +138,7 @@ export function ShopCatalog({ products, meta, categories, collections }: ShopCat
           aria-label="Sort products"
           value={activeSort}
           onChange={(e) => updateParam("sort", e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-mayra-orange"
+          className="w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-mayra-orange sm:w-auto sm:py-1.5"
         >
           <option value="featured">Featured</option>
           <option value="newest">Newest</option>
@@ -150,14 +150,14 @@ export function ShopCatalog({ products, meta, categories, collections }: ShopCat
 
       {products.length > 0 ? (
         <>
-          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 sm:gap-6 lg:grid-cols-4">
             {products.map((product) => (
               <ProductCard key={product._id} product={product} />
             ))}
           </div>
 
           {meta.totalPages > 1 && (
-            <div className="mt-10 flex items-center justify-center gap-2">
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 disabled={meta.page <= 1}

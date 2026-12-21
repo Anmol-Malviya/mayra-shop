@@ -49,7 +49,7 @@ export function HomeCategories({ categories }: HomeCategoriesProps) {
             </Link>
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+          <div className="mt-10 grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 sm:gap-5 lg:grid-cols-4 lg:gap-6">
             {categories.map((category, idx) => (
               <Link
                 key={category._id}

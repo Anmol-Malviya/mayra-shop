@@ -15,11 +15,11 @@ export default async function AdminProductDetailPage({ params }: AdminProductDet
           ← Back to Products
         </Link>
         <h1 className="mt-2 text-2xl font-semibold text-slate-900">Edit Product</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Product ID: <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">{id}</code>
+        <p className="mt-2 break-words text-sm text-slate-500">
+          Product ID: <code className="break-all rounded bg-slate-100 px-1.5 py-0.5 text-xs">{id}</code>
         </p>
-        <p className="mt-4 rounded-xl border border-slate-200/70 bg-slate-50 p-4 text-xs text-slate-600">
-          Connects to <code className="font-mono">GET/PATCH/DELETE /api/v1/admin/products/{id}</code> with Clerk JWT &amp; RBAC verification.
+        <p className="mt-4 break-words rounded-xl border border-slate-200/70 bg-slate-50 p-4 text-xs text-slate-600">
+          Connects to <code className="break-all font-mono">GET/PATCH/DELETE /api/v1/admin/products/{id}</code> with Clerk JWT &amp; RBAC verification.
         </p>
       </main>
     </div>

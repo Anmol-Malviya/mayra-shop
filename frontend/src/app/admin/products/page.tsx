@@ -23,18 +23,18 @@ export default function AdminProductsPage() {
           </Link>
         </div>
 
-        <div className="mt-8 rounded-2xl border border-slate-200/70 bg-white p-8">
+        <div className="mt-8 rounded-2xl border border-slate-200/70 bg-white p-5 sm:p-8">
           <h2 className="text-base font-semibold text-slate-900">Protected Admin Endpoint</h2>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 break-words text-sm text-slate-600">
             Admin product listing, creation, editing, status changes, and archival connect to{" "}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">/api/v1/admin/products</code>{" "}
+            <code className="break-all rounded bg-slate-100 px-1.5 py-0.5 text-xs sm:break-normal">/api/v1/admin/products</code>{" "}
             with server-enforced Clerk authentication and RBAC permissions.
           </p>
-          <p className="mt-3 text-xs text-slate-500">
-            Configure <code className="rounded bg-slate-100 px-1 py-0.5">CLERK_SECRET_KEY</code>,{" "}
-            <code className="rounded bg-slate-100 px-1 py-0.5">MONGODB_URI</code>, and{" "}
-            <code className="rounded bg-slate-100 px-1 py-0.5">CLOUDINARY_*</code> in{" "}
-            <code className="rounded bg-slate-100 px-1 py-0.5">backend/.env</code> to enable live admin operations.
+          <p className="mt-3 break-words text-xs text-slate-500">
+            Configure <code className="break-all rounded bg-slate-100 px-1 py-0.5 sm:break-normal">CLERK_SECRET_KEY</code>,{" "}
+            <code className="break-all rounded bg-slate-100 px-1 py-0.5 sm:break-normal">MONGODB_URI</code>, and{" "}
+            <code className="break-all rounded bg-slate-100 px-1 py-0.5 sm:break-normal">CLOUDINARY_*</code> in{" "}
+            <code className="break-all rounded bg-slate-100 px-1 py-0.5 sm:break-normal">backend/.env</code> to enable live admin operations.
           </p>
         </div>
       </main>

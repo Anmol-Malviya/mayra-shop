@@ -35,19 +35,25 @@ export function HomeNavbar() {
     const logo = logoRef.current;
     if (!panel || !logo) return;
 
-    if (hasPlayedInMemory) {
+    const applySettledLayout = () => {
+      const isMobileNow = window.innerWidth < 640;
       gsap.set(panel, { height: 46 });
       gsap.set(logo, {
-        top: 5,
+        top: isMobileNow ? 6 : 5,
         left: "50%",
         xPercent: -50,
         yPercent: 0,
         scale: 1,
         opacity: 1,
-        height: 78,
+        height: isMobileNow ? 50 : 78,
         width: "auto",
       });
-      return;
+    };
+
+    if (hasPlayedInMemory) {
+      applySettledLayout();
+      window.addEventListener("resize", applySettledLayout);
+      return () => window.removeEventListener("resize", applySettledLayout);
     }
 
     const prefersReducedMotion = window.matchMedia(
@@ -55,19 +61,10 @@ export function HomeNavbar() {
     ).matches;
 
     if (prefersReducedMotion) {
-      gsap.set(panel, { height: 46 });
-      gsap.set(logo, {
-        top: 5,
-        left: "50%",
-        xPercent: -50,
-        yPercent: 0,
-        scale: 1,
-        opacity: 1,
-        height: 78,
-        width: "auto",
-      });
+      applySettledLayout();
       completeIntro();
-      return;
+      window.addEventListener("resize", applySettledLayout);
+      return () => window.removeEventListener("resize", applySettledLayout);
     }
 
     const tl = gsap.timeline({
@@ -117,16 +114,24 @@ export function HomeNavbar() {
     tl.to(
       logo,
       {
-        top: isMobile ? 4 : 5,
+        top: isMobile ? 6 : 5,
         yPercent: 0,
-        height: isMobile ? 52 : 78,
+        height: isMobile ? 50 : 78,
         duration: 1.8,
         ease: "power3.inOut",
       },
       "morph"
     );
 
+    const onResize = () => {
+      if (hasPlayedInMemory) {
+        applySettledLayout();
+      }
+    };
+    window.addEventListener("resize", onResize);
+
     return () => {
+      window.removeEventListener("resize", onResize);
       if (timelineRef.current) {
         timelineRef.current.kill();
         timelineRef.current = null;
@@ -153,7 +158,7 @@ export function HomeNavbar() {
           {/* Seamless single-color curved crest (zero seam at any screen width) */}
           <div className="pointer-events-none absolute inset-x-0 top-[calc(100%-46px)] flex w-full items-start">
             <div className="h-[46px] flex-1" style={{ backgroundColor: "#fb4d00" }} />
-            <div className="relative h-[66px] w-[260px] shrink-0 sm:h-[96px] sm:w-[340px]">
+            <div className="relative h-[78px] w-[240px] shrink-0 sm:h-[96px] sm:w-[340px]">
               <svg
                 viewBox="0 0 240 96"
                 fill="none"
@@ -234,7 +239,7 @@ export function HomeNavbar() {
 
         {/* Mobile slide-down drawer for all navigation options */}
         {introDone && menuOpen && (
-          <div className="pointer-events-auto fixed inset-x-0 top-[46px] z-[115] border-b border-slate-200/80 bg-white/95 px-5 py-5 shadow-[0_12px_36px_rgb(0,0,0,0.08)] backdrop-blur-md md:hidden">
+          <div className="pointer-events-auto fixed inset-x-0 top-[46px] z-[115] max-h-[calc(100svh-46px)] overflow-y-auto border-b border-slate-200/80 bg-white/95 px-5 py-5 shadow-[0_12px_36px_rgb(0,0,0,0.08)] backdrop-blur-md md:hidden">
             <nav aria-label="Mobile" className="flex flex-col gap-1">
               {[
                 { label: "Shop All", href: "/shop" },

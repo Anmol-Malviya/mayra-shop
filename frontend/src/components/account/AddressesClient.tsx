@@ -89,12 +89,12 @@ export function AddressesClient() {
         ) : (
           addresses.map((addr) => (
             <div key={addr._id} className="rounded-xl border border-slate-200/70 p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 break-words">
                   <p className="text-sm font-semibold text-slate-900">
                     {addr.fullName}{" "}
                     {addr.isDefault && (
-                      <span className="ml-2 rounded bg-mayra-orange-soft px-1.5 py-0.5 text-[10px] font-semibold text-mayra-orange">
+                      <span className="ml-2 inline-block rounded bg-mayra-orange-soft px-1.5 py-0.5 text-[10px] font-semibold text-mayra-orange">
                         Default
                       </span>
                     )}
@@ -105,7 +105,7 @@ export function AddressesClient() {
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500">{addr.phone}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex shrink-0 flex-wrap gap-2">
                   {!addr.isDefault && (
                     <button
                       type="button"
@@ -129,12 +129,12 @@ export function AddressesClient() {
         )}
       </div>
 
-      <form onSubmit={handleAdd} className="space-y-3 rounded-2xl border border-slate-200/70 p-5 text-sm lg:col-span-5">
+      <form onSubmit={handleAdd} className="min-w-0 space-y-3 rounded-2xl border border-slate-200/70 p-4 text-sm sm:p-5 lg:col-span-5">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-900">Add Address</h2>
         <input required placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
         <input required placeholder="10-digit Mobile" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
         <input required placeholder="Address Line 1" value={form.line1} onChange={(e) => setForm({ ...form, line1: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <input required placeholder="City" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
           <input required placeholder="State" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
         </div>

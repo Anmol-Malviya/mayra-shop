@@ -64,15 +64,15 @@ export function OrdersClient() {
         <p className="rounded-xl border border-slate-200/70 p-6 text-sm text-slate-500">No orders placed yet.</p>
       ) : (
         orders.map((order) => (
-          <div key={order._id} className="rounded-xl border border-slate-200/70 p-5">
+          <div key={order._id} className="rounded-xl border border-slate-200/70 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-sm font-semibold text-slate-900">{order.orderNumber}</p>
-                <p className="text-xs text-slate-500">
+              <div className="min-w-0 flex-1">
+                <p className="break-all text-sm font-semibold text-slate-900">{order.orderNumber}</p>
+                <p className="break-words text-xs text-slate-500">
                   {new Date(order.createdAt).toLocaleDateString("en-IN")} · Order: {order.orderStatus} · Payment: {order.paymentStatus}
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
                 <span className="text-sm font-semibold text-slate-900">
                   {order.currency} {order.total.toLocaleString("en-IN")}
                 </span>

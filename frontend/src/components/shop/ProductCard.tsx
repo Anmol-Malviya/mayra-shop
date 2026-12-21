@@ -75,26 +75,26 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col p-4">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-mayra-orange">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <p className="truncate text-[10px] font-medium uppercase tracking-wider text-mayra-orange sm:text-[11px]">
           {product.categorySlug}
         </p>
-        <h3 className="mt-1 line-clamp-1 text-sm font-semibold text-slate-900 transition group-hover:text-mayra-orange">
+        <h3 className="mt-1 line-clamp-2 text-xs font-semibold text-slate-900 transition group-hover:text-mayra-orange sm:line-clamp-1 sm:text-sm">
           {product.name}
         </h3>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-          <div className="flex items-baseline gap-2">
-            <span className="text-sm font-semibold text-slate-900">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2.5 sm:pt-3">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:gap-2">
+            <span className="text-xs font-semibold text-slate-900 sm:text-sm">
               {product.currency} {effectivePrice.toLocaleString("en-IN")}
             </span>
             {hasDiscount && (
-              <span className="text-xs text-slate-400 line-through">
+              <span className="text-[11px] text-slate-400 line-through sm:text-xs">
                 {product.basePrice.toLocaleString("en-IN")}
               </span>
             )}
           </div>
-          <span className={`shrink-0 text-[11px] font-medium ${inStock ? "text-emerald-700" : "text-slate-400"}`}>
+          <span className={`shrink-0 text-[10px] font-medium sm:text-[11px] ${inStock ? "text-emerald-700" : "text-slate-400"}`}>
             {inStock ? "In Stock" : "Out of Stock"}
           </span>
         </div>

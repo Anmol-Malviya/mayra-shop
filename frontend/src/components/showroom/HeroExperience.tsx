@@ -16,13 +16,13 @@ export function HeroExperience() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover opacity-100"
       />
-      <div className="pointer-events-none relative z-20 flex flex-col justify-between gap-4 px-[5vw] pt-[8svh] sm:flex-row sm:items-end">
+      <div className="pointer-events-none relative z-20 flex flex-col justify-between gap-4 px-[5vw] pt-[7.5svh] sm:flex-row sm:items-end sm:pt-[8svh]">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-mayra-orange">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-mayra-orange sm:text-xs">
             Men&apos;s Ethnic Showroom
           </p>
           <h1
-            className="mt-3 w-[clamp(140px,19vw,255px)] sm:mt-4"
+            className="mt-2.5 w-[clamp(112px,21vw,255px)] sm:mt-4"
             style={{ animation: "textRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both" }}
           >
             <span className="sr-only">MAYRA ETHNIC</span>

@@ -424,7 +424,7 @@ export function CheckoutClient() {
     const isBusy = paymentState === "processing" || paymentState === "verifying";
 
     return (
-      <div className="mt-8 rounded-2xl border border-slate-200/70 bg-white p-8">
+      <div className="mt-8 rounded-2xl border border-slate-200/70 bg-white p-5 sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-mayra-orange">
           {isSuccess
             ? "Payment Confirmed"
@@ -434,7 +434,7 @@ export function CheckoutClient() {
                 ? "Verifying Payment"
                 : "Payment Pending"}
         </p>
-        <h2 className="mt-1 text-2xl font-semibold text-slate-900">{order.orderNumber}</h2>
+        <h2 className="mt-1 break-all text-xl font-semibold text-slate-900 sm:text-2xl">{order.orderNumber}</h2>
         <p className="mt-2 text-sm text-slate-600">
           Server-calculated total:{" "}
           <strong>
@@ -484,7 +484,7 @@ export function CheckoutClient() {
 
   return (
     <form onSubmit={handleSubmit} className="mt-8 grid gap-6 md:grid-cols-2">
-      <div className="rounded-2xl border border-slate-200/70 p-6">
+      <div className="min-w-0 rounded-2xl border border-slate-200/70 p-4 sm:p-6">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-900">1. Delivery Address</h2>
         {error && (
           <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>
@@ -493,29 +493,29 @@ export function CheckoutClient() {
           <input required placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
           <input required placeholder="10-digit Mobile Number" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
           <input required placeholder="Address Line 1" value={form.line1} onChange={(e) => setForm({ ...form, line1: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input required placeholder="City" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
             <input required placeholder="State" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input required placeholder="6-digit PIN Code" value={form.pincode} onChange={(e) => setForm({ ...form, pincode: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
             <input placeholder="Coupon Code (optional)" value={form.couponCode} onChange={(e) => setForm({ ...form, couponCode: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-mayra-orange" />
           </div>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200/70 p-6">
+      <div className="min-w-0 rounded-2xl border border-slate-200/70 p-4 sm:p-6">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-900">2. Order Summary</h2>
         <div className="mt-4 space-y-2 text-sm text-slate-600">
           {cart.items.length === 0 ? (
             <p className="text-slate-500">Your bag is empty.</p>
           ) : (
             cart.items.map((item) => (
-              <div key={`${getCartProductId(item.productId)}:${item.variantSku}`} className="flex justify-between">
-                <span>
+              <div key={`${getCartProductId(item.productId)}:${item.variantSku}`} className="flex flex-wrap justify-between gap-2">
+                <span className="min-w-0 break-all">
                   {item.variantSku} × {item.quantity}
                 </span>
-                <span>INR {(item.unitPriceSnapshot * item.quantity).toLocaleString("en-IN")}</span>
+                <span className="shrink-0">INR {(item.unitPriceSnapshot * item.quantity).toLocaleString("en-IN")}</span>
               </div>
             ))
           )}
