@@ -70,6 +70,11 @@ export function ShowroomRunway({
     dimMix: dimmed ? 1 : 0,
     introMix: 0,
   });
+  // Continuous autoplay refs (never permanently disabled by user interaction)
+  const AUTO_RUNWAY_SPEED = 0.38; // looks per second (~2.63s per look, ~18.4s seamless full cycle)
+  const autoSpeedMixRef = useRef(1);
+  const resumeAtRef = useRef(0);
+  const lastReportedIndexRef = useRef(0);
   const widthRef = useRef(1440);
   const posTweenRef = useRef<gsap.core.Tween | null>(null);
   const focusTweenRef = useRef<gsap.core.Tween | null>(null);
@@ -211,14 +216,20 @@ export function ShowroomRunway({
       const state = animStateRef.current;
       const goal = getShortestGoal(state.pos, normalized, total);
       state.goalPos = goal;
+      lastReportedIndexRef.current = normalized;
       setActiveIndex(normalized);
       setActiveHotspotId(null);
+
+      // Pause autoplay briefly during manual glide, then seamlessly resume infinite loop
+      autoSpeedMixRef.current = 0;
+      resumeAtRef.current = performance.now() + 1400;
 
       posTweenRef.current?.kill();
 
       const distance = Math.abs(goal - state.pos);
       if (reducedMotionRef.current || distance < 0.001) {
-        state.pos = goal;
+        state.pos = ((goal % total) + total) % total;
+        state.goalPos = state.pos;
         renderFrame();
         return;
       }
@@ -236,6 +247,7 @@ export function ShowroomRunway({
           // Keep pos numerically bounded after long browsing sessions
           state.pos = ((state.pos % total) + total) % total;
           state.goalPos = state.pos;
+          resumeAtRef.current = performance.now() + 1100;
           renderFrame();
         },
       });
@@ -337,6 +349,46 @@ export function ShowroomRunway({
       });
     }
 
+    // Continuous infinite GSAP ticker loop — starts immediately on mount and always resumes
+    // smoothly after drag/scroll/click/spotlight interactions without jumps or resets.
+    let lastTickMs = performance.now();
+    const onAutoTick = () => {
+      const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0, (now - lastTickMs) / 1000));
+      lastTickMs = now;
+
+      if (total <= 1) return;
+
+      const blocked =
+        dimmedRef.current ||
+        isFocusedRef.current ||
+        dragRef.current.active ||
+        Boolean(posTweenRef.current?.isActive()) ||
+        now < resumeAtRef.current;
+
+      const targetMix = blocked ? 0 : 1;
+      // Smooth acceleration ramp (gentle ease-in when resuming)
+      autoSpeedMixRef.current +=
+        (targetMix - autoSpeedMixRef.current) * (1 - Math.exp(-dt * (blocked ? 10 : 3.2)));
+
+      if (autoSpeedMixRef.current < 0.002 && blocked) return;
+
+      const speed = reducedMotionRef.current ? AUTO_RUNWAY_SPEED * 0.55 : AUTO_RUNWAY_SPEED;
+      const advance = speed * autoSpeedMixRef.current * dt;
+      if (advance <= 0) return;
+
+      state.pos = ((state.pos + advance) % total + total) % total;
+      state.goalPos = state.pos;
+      renderFrame();
+
+      const nearest = ((Math.round(state.pos) % total) + total) % total;
+      if (nearest !== lastReportedIndexRef.current) {
+        lastReportedIndexRef.current = nearest;
+        setActiveIndex(nearest);
+      }
+    };
+    gsap.ticker.add(onAutoTick);
+
     const ro = new ResizeObserver((entries) => {
       const nextWidth = entries[0]?.contentRect.width;
       if (nextWidth && nextWidth > 0) {
@@ -347,13 +399,14 @@ export function ShowroomRunway({
     ro.observe(section);
 
     return () => {
+      gsap.ticker.remove(onAutoTick);
       introTween?.kill();
       posTweenRef.current?.kill();
       focusTweenRef.current?.kill();
       dimTweenRef.current?.kill();
       ro.disconnect();
     };
-  }, [renderFrame]);
+  }, [renderFrame, total]);
 
   // Preload & GPU-decode all model PNGs during idle time to eliminate transition stalls
   useEffect(() => {
@@ -428,6 +481,7 @@ export function ShowroomRunway({
       if (target.closest("button, a")) return;
 
       posTweenRef.current?.kill();
+      autoSpeedMixRef.current = 0;
       const now = performance.now();
       dragRef.current = {
         active: true,
@@ -543,11 +597,7 @@ export function ShowroomRunway({
                     : `Select ${model.outfitName}`
                 }
                 aria-pressed={isCenter && isFocused}
-                className="group absolute bottom-[2.2svh] left-1/2 h-[clamp(260px,50svh,420px)] origin-bottom cursor-pointer select-none will-change-[transform,opacity] focus:outline-none sm:h-[clamp(320px,58svh,540px)] lg:left-[60%] lg:h-[clamp(340px,67svh,640px)]"
-                style={{
-                  aspectRatio: "2 / 3",
-                  transform: "translate3d(-50%, 0, 0)",
-                }}
+                className="group absolute bottom-[2.2svh] left-1/2 aspect-[2/3] h-[clamp(260px,50svh,420px)] origin-bottom cursor-pointer select-none will-change-[transform,opacity] focus:outline-none sm:h-[clamp(320px,58svh,540px)] lg:left-[60%] lg:h-[clamp(340px,67svh,640px)]"
               >
                 {/* Grounded soft elliptical showroom floor shadow */}
                 <div
@@ -556,7 +606,6 @@ export function ShowroomRunway({
                   }}
                   aria-hidden="true"
                   className="pointer-events-none absolute -bottom-1.5 left-1/2 h-5 w-[56%] rounded-full bg-slate-900/35 blur-md will-change-[transform,opacity]"
-                  style={{ transform: "translate3d(-50%, 0, 0)" }}
                 />
 
                 {/* Layer A: Razor-sharp GPU texture (active focal model) */}
