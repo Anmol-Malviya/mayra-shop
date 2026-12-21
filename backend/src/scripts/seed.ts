@@ -161,6 +161,13 @@ const products = [
         isPrimary: false,
         displayOrder: 2,
       },
+      {
+        url: "https://res.cloudinary.com/rbxeal7i/image/upload/v1797875717/mayra-ethnic/products/ivory-royal-crest-sherwani/back.jpg",
+        publicId: "mayra-ethnic/products/ivory-royal-crest-sherwani/back",
+        alt: "Ivory Royal Crest Sherwani with embroidered shawl — back view",
+        isPrimary: false,
+        displayOrder: 3,
+      },
     ],
     basePrice: 14999,
     salePrice: 12999,
