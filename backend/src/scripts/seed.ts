@@ -13,7 +13,16 @@ const categories = [
 
 const collections = [
   { name: "Festive 2026", slug: "festive-2026", description: "Vibrant festive edits for celebrations.", featured: true, status: "active", displayOrder: 1 },
-  { name: "Royal Wedding", slug: "royal-wedding", description: "Heirloom embroidery for wedding ceremonies.", featured: true, status: "active", displayOrder: 2 },
+  {
+    name: "Royal Wedding",
+    slug: "royal-wedding",
+    description: "Heirloom embroidery for wedding ceremonies.",
+    imageUrl:
+      "https://res.cloudinary.com/rbxeal7i/image/upload/v1797865716/mayra-ethnic/products/ivory-royal-crest-sherwani/front.jpg",
+    featured: true,
+    status: "active",
+    displayOrder: 2,
+  },
   { name: "Everyday Linen", slug: "everyday-linen", description: "Breathable linen essentials for daytime wear.", featured: false, status: "active", displayOrder: 3 },
 ];
 
@@ -126,6 +135,94 @@ const products = [
     taxRate: 12,
     tags: ["jacket", "nehru", "charcoal"],
     seo: { title: "Kabir Charcoal Bandi Jacket | MAYRA ETHNIC" },
+  },
+  {
+    name: "Ivory Royal Crest Sherwani",
+    slug: "ivory-royal-crest-sherwani",
+    brand: "MAYRA ETHNIC",
+    description:
+      "Regal ivory ceremonial sherwani featuring an antique gold-embroidered mandarin collar, ornate crest pocket motif, tonal tailored trousers, and a matching zari-bordered shawl dupatta.",
+    shortDescription: "Ivory crest-embroidered sherwani set with matching dupatta.",
+    sku: "MYR-SHW-004",
+    categorySlug: "sherwanis",
+    collectionSlugs: ["royal-wedding"],
+    images: [
+      {
+        url: "https://res.cloudinary.com/rbxeal7i/image/upload/v1797865716/mayra-ethnic/products/ivory-royal-crest-sherwani/front.jpg",
+        publicId: "mayra-ethnic/products/ivory-royal-crest-sherwani/front",
+        alt: "Ivory Royal Crest Sherwani with embroidered shawl — front view",
+        isPrimary: true,
+        displayOrder: 1,
+      },
+      {
+        url: "https://res.cloudinary.com/rbxeal7i/image/upload/v1797865717/mayra-ethnic/products/ivory-royal-crest-sherwani/editorial-pose.jpg",
+        publicId: "mayra-ethnic/products/ivory-royal-crest-sherwani/editorial-pose",
+        alt: "Ivory Royal Crest Sherwani with embroidered shawl — editorial pose",
+        isPrimary: false,
+        displayOrder: 2,
+      },
+    ],
+    basePrice: 14999,
+    salePrice: 12999,
+    currency: "INR",
+    variants: [
+      {
+        sku: "MYR-SHW-004-M-IVR",
+        size: "M",
+        color: "Ivory",
+        stock: 6,
+        reservedQuantity: 0,
+        isActive: true,
+        imageUrl:
+          "https://res.cloudinary.com/rbxeal7i/image/upload/v1797865716/mayra-ethnic/products/ivory-royal-crest-sherwani/front.jpg",
+      },
+      {
+        sku: "MYR-SHW-004-L-IVR",
+        size: "L",
+        color: "Ivory",
+        stock: 6,
+        reservedQuantity: 0,
+        isActive: true,
+        imageUrl:
+          "https://res.cloudinary.com/rbxeal7i/image/upload/v1797865716/mayra-ethnic/products/ivory-royal-crest-sherwani/front.jpg",
+      },
+      {
+        sku: "MYR-SHW-004-XL-IVR",
+        size: "XL",
+        color: "Ivory",
+        stock: 4,
+        reservedQuantity: 0,
+        isActive: true,
+        imageUrl:
+          "https://res.cloudinary.com/rbxeal7i/image/upload/v1797865716/mayra-ethnic/products/ivory-royal-crest-sherwani/front.jpg",
+      },
+    ],
+    sizes: ["M", "L", "XL"],
+    colors: ["Ivory"],
+    fabric: "Silk Blend",
+    careInstructions: "Dry clean only",
+    highlights: [
+      "Ornate gold-embroidered chest crest & mandarin collar",
+      "Matching zari-bordered dupatta included",
+      "Tailored ivory trousers & antique gold buttons",
+    ],
+    stock: 16,
+    reservedQuantity: 0,
+    lowStockThreshold: 3,
+    status: "published",
+    featured: true,
+    isNewArrival: true,
+    isBestseller: false,
+    popularity: 92,
+    publishedAt: new Date(),
+    showroomOrder: 4,
+    taxRate: 12,
+    tags: ["wedding", "sherwani", "ivory", "dupatta", "crest"],
+    seo: {
+      title: "Ivory Royal Crest Sherwani | MAYRA ETHNIC",
+      description:
+        "Ivory crest-embroidered ceremonial sherwani with matching zari-bordered dupatta and tailored trousers.",
+    },
   },
 ];
 

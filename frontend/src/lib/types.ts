@@ -71,6 +71,34 @@ export interface Collection {
   featured: boolean;
 }
 
+export interface Banner {
+  _id: string;
+  title: string;
+  imageUrl: string;
+  altText: string;
+  destinationUrl?: string;
+  placement: string;
+  displayOrder: number;
+  isActive: boolean;
+  publishAt?: string;
+  unpublishAt?: string;
+}
+
+export interface ContentPage {
+  _id: string;
+  title: string;
+  slug: string;
+  content: string;
+  status: "draft" | "published" | "archived";
+  seo?: {
+    title?: string;
+    description?: string;
+    canonicalUrl?: string;
+    noIndex?: boolean;
+  };
+  publishedAt?: string;
+}
+
 export interface PaginationMeta {
   page: number;
   limit: number;
