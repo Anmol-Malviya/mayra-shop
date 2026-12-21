@@ -2,28 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { PhotoWheel, type WheelPhoto } from "@/components/ui/photo-wheel";
-
-const HERO_PHOTOS: WheelPhoto[] = [
-  { src: "/mens-kurta-saffron.jpg", alt: "Saffron Chanderi silk kurta set" },
-  { src: "/mens-sherwani-ivory.jpg", alt: "Ivory raw silk wedding sherwani" },
-  { src: "/mens-nehru-charcoal.jpg", alt: "Charcoal linen-silk Nehru jacket" },
-  { src: "/mens-indowestern-navy.jpg", alt: "Deep navy Indo-Western bandhgala" },
-  { src: "/mens-kurta-emerald.jpg", alt: "Emerald green silk kurta set" },
-  { src: "/mens-sherwani-maroon.jpg", alt: "Royal maroon velvet wedding sherwani" },
-  { src: "/mens-bandi-mustard.jpg", alt: "Mustard printed festive Nehru bandi jacket" },
-];
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ShowroomRunway } from "@/components/showroom/ShowroomRunway";
+import { SHOWROOM_MODELS } from "@/data/showroomModels";
 
 export function HeroExperience() {
   const [showTraditional, setShowTraditional] = useState(false);
 
   return (
-    <PhotoWheel
-      items={HERO_PHOTOS}
-      speed={1}
-      drift={0}
-      onWheelComplete={setShowTraditional}
+    <ShowroomRunway
+      models={SHOWROOM_MODELS}
+      dimmed={showTraditional}
       className="bg-cover bg-center bg-no-repeat"
     >
       {/* Full-bleed royal ivory arch background (fades to pure white for Traditional Wear cards) */}
@@ -75,9 +64,17 @@ export function HeroExperience() {
         {/* Animated editorial copy on top-right when Traditional Wear is active */}
         {showTraditional && (
           <div
-            className="max-w-sm pb-1 text-left sm:text-right"
+            className="pointer-events-auto max-w-sm pb-1 text-left sm:text-right"
             style={{ animation: "textRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both" }}
           >
+            <button
+              type="button"
+              onClick={() => setShowTraditional(false)}
+              className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-mayra-orange transition hover:opacity-80"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Back to Runway
+            </button>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
               Small-Batch Tailoring
             </p>
@@ -126,6 +123,6 @@ export function HeroExperience() {
         @keyframes cardPopIn { from { opacity: 0; transform: translateY(28px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
         @keyframes textRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
-    </PhotoWheel>
+    </ShowroomRunway>
   );
 }
