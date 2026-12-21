@@ -1,0 +1,926 @@
+openapi: 3.1.0
+info:
+  title: MAYRA ETHNIC Backend API
+  version: 3.0.0
+  description: |
+    Consolidated Master SRS v3.0 REST API specification covering Storefront, Auth/Users,
+    Cart/Wishlist, Coupons, Checkout/Orders, Payments/Refunds, Returns, Shipments,
+    CMS/Uploads, Business Admin, Analytics, Audit, Developer Panel, Security Panel,
+    Operations Panel, Webhooks, and Health.
+
+    All authoritative monetary amounts are stored and calculated in integer minor units
+    (`*Minor`, paise for `INR`).
+
+    ## Centralized Error Codes
+    | Code | HTTP | Meaning |
+    | --- | --- | --- |
+    | `VALIDATION_ERROR` | 400 | Request body/query/params failed Zod validation |
+    | `IDEMPOTENCY_KEY_REQUIRED` | 400 | Missing or short (< 8 chars) `Idempotency-Key` header |
+    | `INVALID_WEBHOOK_SIGNATURE` | 400 | Razorpay or Clerk Svix raw-body signature verification failed |
+    | `UNAUTHORIZED` | 401 | Missing or empty Bearer JWT |
+    | `INVALID_TOKEN` | 401 | Expired or invalid Clerk JWT |
+    | `FORBIDDEN` | 403 | Caller lacks required RBAC permission or resource ownership |
+    | `ACCOUNT_INACTIVE` | 403 | Account is suspended, deactivated, or deleted |
+    | `COD_DISABLED` | 403 | Cash on Delivery disabled (`BD-002`) |
+    | `PRODUCTION_APPROVAL_REQUIRED` | 403 | Production release requires `senior_dev` + approved change request |
+    | `NOT_FOUND` | 404 | Resource not found |
+    | `IDEMPOTENCY_KEY_MISMATCH` | 409 | Idempotency key reused with a different payload |
+    | `ORDER_STATE_CONFLICT` | 409 | Concurrent state modification conflict |
+    | `INVALID_TRANSITION` | 409 | Order/return/maintenance transition not permitted |
+    | `COUPON_EXHAUSTED` | 409 | Coupon usage limit exhausted |
+    | `COUPON_USER_LIMIT_REACHED` | 409 | User exceeded coupon `perUserLimit` |
+    | `INVARIANT_VIOLATION` | 409 | Stock would drop below `0` or `reservedQuantity` |
+    | `EXCESS_REFUND` | 422 | Requested refund exceeds remaining captured balance (`TC-019`) |
+    | `INVALID_HIERARCHY` | 422 | Circular category `parentId` hierarchy |
+    | `INVALID_RETURN_QUANTITY` | 422 | Requested return qty exceeds remaining ordered qty |
+    | `RISK_ACCEPTANCE_INCOMPLETE` | 422 | `ACCEPTED_RISK` missing justification, approver, or review due date |
+    | `PUBLISH_VALIDATION_FAILED` | 422 | Missing required metadata to publish content page |
+    | `INVALID_UPLOAD_FORMAT` | 422 | Upload format not in allowlist (`TC-021`) |
+    | `FILE_TOO_LARGE` | 422 | Upload exceeds max allowed bytes (`TC-021`) |
+    | `RATE_LIMITED` | 429 | Rate limit exceeded |
+    | `INTERNAL_SERVER_ERROR` | 500 | Unhandled server error |
+    | `RAZORPAY_REFUND_FAILED` | 502 | Upstream Razorpay refund error |
+    | `MAINTENANCE_MODE` | 503 | Mutating storefront blocked during active maintenance window |
+    | `SERVICE_UNAVAILABLE` | 503 | Database or upstream integration unavailable |
+
+servers:
+  - url: http://localhost:5000
+    description: Local development
+  - url: https://api.mayraethnic.com
+    description: Production (Render)
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Health
+  - name: Auth & Users
+  - name: Storefront & Catalogue
+  - name: Cart & Wishlist
+  - name: Addresses
+  - name: Coupons
+  - name: Checkout & Orders
+  - name: Payments & Refunds
+  - name: Returns
+  - name: Shipments
+  - name: CMS & Uploads
+  - name: Business Admin
+  - name: Analytics
+  - name: Audit
+  - name: Developer Panel
+  - name: Security Panel
+  - name: Operations Panel
+  - name: Webhooks
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Clerk session JWT verified server-side; RBAC and status resolved from MongoDB.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+      description: Client-generated unique key (fallback `x-idempotency-key` accepted on checkout/refunds/inventory).
+    ObjectIdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[a-fA-F0-9]{24}$"
+  schemas:
+    SuccessResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          additionalProperties: true
+        meta:
+          type: object
+          additionalProperties: true
+    ErrorResponse:
+      type: object
+      required: [success, error]
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details:
+              type: array
+              items: {}
+    OrderStatus:
+      type: string
+      enum:
+        - PENDING_PAYMENT
+        - CONFIRMED
+        - PROCESSING
+        - READY_TO_SHIP
+        - SHIPPED
+        - DELIVERED
+        - CANCELLATION_REQUESTED
+        - CANCELLED
+        - RETURN_REQUESTED
+        - RETURN_APPROVED
+        - RETURNED
+        - COMPLETED
+        - PAYMENT_REVIEW
+    MoneyBreakdownMinor:
+      type: object
+      properties:
+        currency: { type: string, const: INR }
+        subtotalMinor: { type: integer, minimum: 0 }
+        discountMinor: { type: integer, minimum: 0 }
+        taxableAmountMinor: { type: integer, minimum: 0 }
+        taxAmountMinor: { type: integer, minimum: 0 }
+        shippingCostMinor: { type: integer, minimum: 0 }
+        totalMinor: { type: integer, minimum: 0 }
+  responses:
+    BadRequest:
+      description: Invalid request or validation error
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    Unauthorized:
+      description: Missing or invalid authentication token
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    Forbidden:
+      description: Insufficient RBAC permission, inactive account, or ownership failure
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    NotFound:
+      description: Resource not found
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    Conflict:
+      description: State transition, stock invariant, idempotency, or coupon conflict
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+    Unprocessable:
+      description: Business rule validation failure
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
+
+paths:
+  # --- Health ---
+  /health:
+    get:
+      tags: [Health]
+      security: []
+      summary: Overall API and database health
+      responses:
+        "200": { description: Service health status }
+  /health/live:
+    get:
+      tags: [Health]
+      security: []
+      summary: Liveness probe
+      responses:
+        "200": { description: Process is alive }
+  /health/ready:
+    get:
+      tags: [Health]
+      security: []
+      summary: Readiness probe (MongoDB connected)
+      responses:
+        "200": { description: Ready }
+        "503": { description: Database not ready }
+
+  # --- Webhooks (raw body, signature verified) ---
+  /api/v1/webhooks/razorpay:
+    post:
+      tags: [Webhooks]
+      security: []
+      summary: Razorpay webhook receiver (raw-body HMAC-SHA256)
+      description: Also aliased at `/api/v1/payments/webhook` for backward compatibility.
+      responses:
+        "200": { description: Event processed or idempotent duplicate }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/webhooks/clerk:
+    post:
+      tags: [Webhooks]
+      security: []
+      summary: Clerk Svix webhook receiver (raw-body HMAC-SHA256)
+      responses:
+        "200": { description: User synced }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  # --- Auth & Users ---
+  /api/v1/users/me:
+    get:
+      tags: [Auth & Users]
+      summary: Get current authenticated user profile
+      responses:
+        "200": { description: User profile }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    patch:
+      tags: [Auth & Users]
+      summary: Update allowed profile fields (name, phone, avatar)
+      responses:
+        "200": { description: Updated profile }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    delete:
+      tags: [Auth & Users]
+      summary: Soft-delete/deactivate own account
+      responses:
+        "200": { description: Account marked deleted }
+
+  /api/v1/admin/users:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.customers.read
+      summary: List users (paginated + status/search filter)
+      responses:
+        "200": { description: Paginated user list }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/admin/users/{id}:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.customers.read
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Get user by ID
+      responses:
+        "200": { description: User detail }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/users/{id}/status:
+    patch:
+      tags: [Business Admin]
+      x-required-permission: business.customers.update
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Update user status (audited)
+      responses:
+        "200": { description: Status updated }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # --- Storefront & Catalogue ---
+  /api/v1/products:
+    get:
+      tags: [Storefront & Catalogue]
+      security: []
+      summary: List published products with filters, search, and pagination
+      responses:
+        "200": { description: Paginated products }
+  /api/v1/products/{slug}:
+    get:
+      tags: [Storefront & Catalogue]
+      security: []
+      parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+      summary: Get published product detail by slug
+      responses:
+        "200": { description: Product detail }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/categories:
+    get:
+      tags: [Storefront & Catalogue]
+      security: []
+      summary: List active categories
+      responses:
+        "200": { description: Active categories }
+  /api/v1/categories/{slug}:
+    get:
+      tags: [Storefront & Catalogue]
+      security: []
+      parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+      summary: Get active category by slug
+      responses:
+        "200": { description: Category detail }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/collections:
+    get:
+      tags: [Storefront & Catalogue]
+      security: []
+      summary: List active scheduled collections
+      responses:
+        "200": { description: Active collections }
+  /api/v1/collections/{slug}:
+    get:
+      tags: [Storefront & Catalogue]
+      security: []
+      parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+      summary: Get active collection by slug
+      responses:
+        "200": { description: Collection detail }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # --- Cart, Wishlist, Addresses ---
+  /api/v1/cart:
+    get:
+      tags: [Cart & Wishlist]
+      summary: Get current cart
+      responses: { "200": { description: Cart } }
+  /api/v1/wishlist:
+    get:
+      tags: [Cart & Wishlist]
+      summary: Get customer wishlist
+      responses: { "200": { description: Wishlist } }
+  /api/v1/addresses:
+    get:
+      tags: [Addresses]
+      summary: List customer addresses
+      responses: { "200": { description: Addresses } }
+    post:
+      tags: [Addresses]
+      summary: Create customer address
+      responses: { "201": { description: Address created } }
+
+  # --- Coupons ---
+  /api/v1/coupons/validate:
+    post:
+      tags: [Coupons]
+      summary: Validate coupon against server-calculated cart/items subtotal
+      responses:
+        "200": { description: Coupon valid with discountAmountMinor }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # --- Checkout & Orders ---
+  /api/v1/checkout/quote:
+    post:
+      tags: [Checkout & Orders]
+      summary: Pure read-only checkout quote (no stock reservation or order creation)
+      responses:
+        "200":
+          description: Server-authoritative quote breakdown
+          content: { application/json: { schema: { $ref: "#/components/schemas/MoneyBreakdownMinor" } } }
+  /api/v1/orders:
+    get:
+      tags: [Checkout & Orders]
+      summary: List customer's own orders
+      responses: { "200": { description: Customer orders } }
+    post:
+      tags: [Checkout & Orders]
+      summary: Create idempotent order with atomic stock reservation & coupon redemption
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      responses:
+        "201": { description: Order created (`PENDING_PAYMENT`) }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/orders/{id}:
+    get:
+      tags: [Checkout & Orders]
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Get customer's own order
+      responses:
+        "200": { description: Order detail }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/orders/{id}/cancel:
+    post:
+      tags: [Checkout & Orders]
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Cancel unpaid order and release stock + coupon
+      responses:
+        "200": { description: Cancelled order }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/orders/{id}/cancel-request:
+    post:
+      tags: [Checkout & Orders]
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Request cancellation for paid/in-flight order (`CANCELLATION_REQUESTED`)
+      responses:
+        "200": { description: Cancellation requested }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/orders/{id}/returns:
+    post:
+      tags: [Returns]
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Initiate return request within return window
+      responses:
+        "201": { description: Return request created }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /api/v1/orders/{id}/shipment:
+    get:
+      tags: [Shipments]
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: View order shipment (owner or order/shipping manager)
+      responses:
+        "200": { description: Shipment details }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # --- Payments & Refunds ---
+  /api/v1/payments/create-order:
+    post:
+      tags: [Payments & Refunds]
+      summary: Create Razorpay order and upsert pending PaymentModel
+      responses: { "200": { description: Razorpay checkout data } }
+  /api/v1/payments/verify:
+    post:
+      tags: [Payments & Refunds]
+      summary: Verify Razorpay payment signature and confirm order transactionally
+      responses:
+        "200": { description: Payment verified }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/payments/{id}:
+    get:
+      tags: [Payments & Refunds]
+      x-required-permission: "owner OR business.payments.read"
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Read sanitized payment record
+      responses:
+        "200": { description: Payment detail }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/refunds:
+    get:
+      tags: [Payments & Refunds]
+      summary: List refunds (own for customer, filtered for business.payments.read)
+      responses: { "200": { description: Refunds list } }
+    post:
+      tags: [Payments & Refunds]
+      x-required-permission: business.payments.refund
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Create authorized idempotent refund (`TC-019`)
+      responses:
+        "201": { description: Refund initiated/processed }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /api/v1/refunds/{id}:
+    get:
+      tags: [Payments & Refunds]
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Get refund detail
+      responses:
+        "200": { description: Refund detail }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/refunds/{id}/reconcile:
+    post:
+      tags: [Payments & Refunds]
+      x-required-permission: business.payments.refund
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Reconcile refund status with Razorpay
+      responses: { "200": { description: Reconciled refund } }
+
+  # --- Returns ---
+  /api/v1/returns:
+    get:
+      tags: [Returns]
+      summary: List customer's own return requests
+      responses: { "200": { description: Return requests } }
+  /api/v1/returns/{id}:
+    get:
+      tags: [Returns]
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Get customer's own return request
+      responses:
+        "200": { description: Return request detail }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # --- CMS & Uploads ---
+  /api/v1/pages/{slug}:
+    get:
+      tags: [CMS & Uploads]
+      security: []
+      parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+      summary: Get published CMS page by slug
+      responses: { "200": { description: Page content } }
+  /api/v1/banners:
+    get:
+      tags: [CMS & Uploads]
+      security: []
+      summary: List active banners within schedule window
+      responses: { "200": { description: Active banners } }
+  /api/v1/uploads/signature:
+    post:
+      tags: [CMS & Uploads]
+      x-required-permission: "business.products.update OR business.content.manage"
+      summary: Generate hardened Cloudinary signed upload params (`TC-021`)
+      responses:
+        "200": { description: Signed upload parameters }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+
+  # --- Business Admin ---
+  /api/v1/admin/products:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.products.read
+      summary: List admin products
+      responses: { "200": { description: Products } }
+    post:
+      tags: [Business Admin]
+      x-required-permission: business.products.create
+      summary: Create product
+      responses: { "201": { description: Created product } }
+  /api/v1/admin/products/{id}:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.products.read
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Product detail } }
+    patch:
+      tags: [Business Admin]
+      x-required-permission: business.products.update
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Update product (audited)
+      responses: { "200": { description: Updated product } }
+    delete:
+      tags: [Business Admin]
+      x-required-permission: business.products.delete
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Archive product (audited)
+      responses: { "200": { description: Archived product } }
+  /api/v1/admin/products/{id}/status:
+    patch:
+      tags: [Business Admin]
+      x-required-permission: business.products.publish
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Publish/archive product (audited)
+      responses: { "200": { description: Status updated } }
+  /api/v1/admin/categories:
+    post:
+      tags: [Business Admin]
+      x-required-permission: business.products.update
+      summary: Create category (audited)
+      responses: { "201": { description: Category created } }
+  /api/v1/admin/categories/{id}:
+    patch:
+      tags: [Business Admin]
+      x-required-permission: business.products.update
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Update category with circular hierarchy cycle detection
+      responses:
+        "200": { description: Updated category }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /api/v1/admin/collections:
+    post:
+      tags: [Business Admin]
+      x-required-permission: business.products.update
+      summary: Create collection (audited)
+      responses: { "201": { description: Collection created } }
+  /api/v1/admin/collections/{id}:
+    patch:
+      tags: [Business Admin]
+      x-required-permission: business.products.update
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      summary: Update collection (audited)
+      responses: { "200": { description: Updated collection } }
+  /api/v1/admin/pages:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.content.manage
+      responses: { "200": { description: Pages } }
+    post:
+      tags: [Business Admin]
+      x-required-permission: business.content.manage
+      responses: { "201": { description: Created page } }
+  /api/v1/admin/pages/{id}:
+    patch:
+      tags: [Business Admin]
+      x-required-permission: business.content.manage
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Updated page } }
+  /api/v1/admin/banners:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.content.manage
+      responses: { "200": { description: Banners } }
+    post:
+      tags: [Business Admin]
+      x-required-permission: business.content.manage
+      responses: { "201": { description: Created banner } }
+  /api/v1/admin/banners/{id}:
+    patch:
+      tags: [Business Admin]
+      x-required-permission: business.content.manage
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Updated banner } }
+  /api/v1/admin/inventory:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.inventory.read
+      summary: Paginated SKU stock view with low-stock filter
+      responses: { "200": { description: Stock rows } }
+  /api/v1/admin/inventory/ledger:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.inventory.read
+      summary: Read-only filterable inventory ledger
+      responses: { "200": { description: Ledger entries } }
+  /api/v1/admin/inventory/{productId}/{variantSku}:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.inventory.read
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string } }
+        - { name: variantSku, in: path, required: true, schema: { type: string } }
+      summary: Single SKU detail and active reservations
+      responses: { "200": { description: SKU detail } }
+  /api/v1/admin/inventory/adjustments:
+    post:
+      tags: [Business Admin]
+      x-required-permission: business.inventory.update
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Atomic stock adjustment with invariant guard and ledger entry
+      responses:
+        "201": { description: Ledger entry created }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/admin/orders:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.orders.read
+      responses: { "200": { description: Paginated orders } }
+  /api/v1/admin/orders/{id}:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.orders.read
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Order snapshot + linked records } }
+  /api/v1/admin/orders/{id}/status:
+    patch:
+      tags: [Business Admin]
+      x-required-permission: business.orders.update
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses:
+        "200": { description: Status updated }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/admin/shipments:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.shipping.manage
+      responses: { "200": { description: Shipments } }
+    post:
+      tags: [Business Admin]
+      x-required-permission: business.shipping.manage
+      responses: { "201": { description: Shipment created } }
+  /api/v1/admin/shipments/{id}:
+    patch:
+      tags: [Business Admin]
+      x-required-permission: business.shipping.manage
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Shipment updated } }
+  /api/v1/admin/coupons:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.coupons.manage
+      responses: { "200": { description: Coupons with usageSummary } }
+    post:
+      tags: [Business Admin]
+      x-required-permission: business.coupons.manage
+      responses: { "201": { description: Coupon created } }
+  /api/v1/admin/coupons/{id}:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.coupons.manage
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Coupon detail with redemptions } }
+    patch:
+      tags: [Business Admin]
+      x-required-permission: business.coupons.manage
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Coupon updated } }
+  /api/v1/admin/payments:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.payments.read
+      responses: { "200": { description: Payments with reconciled flag } }
+  /api/v1/admin/returns:
+    get:
+      tags: [Business Admin]
+      x-required-permission: business.returns.manage
+      responses: { "200": { description: Return requests } }
+  /api/v1/admin/returns/{id}/approve:
+    post:
+      tags: [Business Admin]
+      x-required-permission: business.returns.manage
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Return approved } }
+  /api/v1/admin/returns/{id}/reject:
+    post:
+      tags: [Business Admin]
+      x-required-permission: business.returns.manage
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Return rejected } }
+
+  # --- Analytics & Audit ---
+  /api/v1/admin/analytics/overview:
+    get:
+      tags: [Analytics]
+      x-required-permission: business.analytics.read
+      responses: { "200": { description: KPI overview + verified revenue } }
+  /api/v1/admin/analytics/sales:
+    get:
+      tags: [Analytics]
+      x-required-permission: business.analytics.read
+      responses: { "200": { description: Revenue/orders/AOV series } }
+  /api/v1/admin/analytics/products:
+    get:
+      tags: [Analytics]
+      x-required-permission: business.analytics.read
+      responses: { "200": { description: Top-selling, low-stock, and out-of-stock SKUs } }
+  /api/v1/admin/audit-logs:
+    get:
+      tags: [Audit]
+      x-required-permission: security.audit.read
+      summary: Read-only audit log query (no POST/PATCH/DELETE exists)
+      responses: { "200": { description: Paginated audit log records } }
+
+  # --- Developer Panel ---
+  /api/v1/developer/overview:
+    get:
+      tags: [Developer Panel]
+      x-required-permission: eng.docs.read
+      responses: { "200": { description: Service health & engineering overview } }
+  /api/v1/developer/projects:
+    get:
+      tags: [Developer Panel]
+      x-required-permission: eng.docs.read
+      responses: { "200": { description: Engineering projects } }
+    post:
+      tags: [Developer Panel]
+      x-required-permission: eng.releases.manage
+      responses: { "201": { description: Project created } }
+  /api/v1/developer/tasks:
+    get:
+      tags: [Developer Panel]
+      x-required-permission: eng.docs.read
+      responses: { "200": { description: Tasks (assigned for dev, all for senior_dev) } }
+    post:
+      tags: [Developer Panel]
+      x-required-permission: eng.releases.manage
+      responses: { "201": { description: Task created } }
+  /api/v1/developer/tasks/{id}:
+    patch:
+      tags: [Developer Panel]
+      x-required-permission: eng.docs.read
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Task updated } }
+  /api/v1/developer/issues:
+    get:
+      tags: [Developer Panel]
+      x-required-permission: eng.logs.read
+      responses: { "200": { description: Technical issues } }
+  /api/v1/developer/issues/{id}:
+    patch:
+      tags: [Developer Panel]
+      x-required-permission: eng.logs.read
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Issue updated } }
+  /api/v1/developer/api-metrics:
+    get:
+      tags: [Developer Panel]
+      x-required-permission: eng.metrics.read
+      responses: { "200": { description: Aggregated endpoint latency & error rates } }
+  /api/v1/developer/logs:
+    get:
+      tags: [Developer Panel]
+      x-required-permission: eng.logs.read
+      responses: { "200": { description: Redacted structured log index } }
+  /api/v1/developer/deployments:
+    get:
+      tags: [Developer Panel]
+      x-required-permission: eng.docs.read
+      responses: { "200": { description: Deployments } }
+  /api/v1/developer/releases:
+    get:
+      tags: [Developer Panel]
+      x-required-permission: eng.docs.read
+      responses: { "200": { description: Releases } }
+    post:
+      tags: [Developer Panel]
+      x-required-permission: "eng.releases.manage (required for production + approved changeRequestId)"
+      responses:
+        "201": { description: Release created }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/developer/change-requests:
+    post:
+      tags: [Developer Panel]
+      x-required-permission: eng.docs.read
+      responses: { "201": { description: Change request created } }
+
+  # --- Security Panel ---
+  /api/v1/security/overview:
+    get:
+      tags: [Security Panel]
+      x-required-permission: security.audit.read
+      responses: { "200": { description: Derived security posture overview } }
+  /api/v1/security/events:
+    get:
+      tags: [Security Panel]
+      x-required-permission: security.audit.read
+      summary: Read-only security events (no mutation/delete routes exist)
+      responses: { "200": { description: Paginated security events } }
+  /api/v1/security/access-reviews:
+    get:
+      tags: [Security Panel]
+      x-required-permission: security.access.read
+      responses: { "200": { description: Access reviews } }
+    post:
+      tags: [Security Panel]
+      x-required-permission: security.access.manage
+      responses: { "201": { description: Access review created } }
+  /api/v1/security/vulnerabilities:
+    get:
+      tags: [Security Panel]
+      x-required-permission: security.audit.read
+      responses: { "200": { description: Vulnerability records } }
+  /api/v1/security/vulnerabilities/{id}:
+    patch:
+      tags: [Security Panel]
+      x-required-permission: security.policies.manage
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses:
+        "200": { description: Vulnerability updated }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /api/v1/security/sessions:
+    get:
+      tags: [Security Panel]
+      x-required-permission: security.access.read
+      responses: { "200": { description: Permitted Clerk session metadata } }
+  /api/v1/security/sessions/{sessionId}/revoke:
+    post:
+      tags: [Security Panel]
+      x-required-permission: security.sessions.revoke
+      parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Session revoked via Clerk } }
+  /api/v1/security/webhooks:
+    get:
+      tags: [Security Panel]
+      x-required-permission: security.audit.read
+      responses: { "200": { description: Webhook delivery & signature history } }
+  /api/v1/security/database-health:
+    get:
+      tags: [Security Panel]
+      x-required-permission: security.audit.read
+      responses: { "200": { description: DB ping latency and collection count } }
+  /api/v1/security/backup-status:
+    get:
+      tags: [Security Panel]
+      x-required-permission: security.audit.read
+      responses: { "200": { description: Backup policy metadata } }
+  /api/v1/security/reports:
+    get:
+      tags: [Security Panel]
+      x-required-permission: security.audit.read
+      responses: { "200": { description: Redacted security report export } }
+
+  # --- Operations Panel ---
+  /api/v1/operations/overview:
+    get:
+      tags: [Operations Panel]
+      x-required-permission: ops.health.read
+      responses: { "200": { description: Operations overview } }
+  /api/v1/operations/maintenance:
+    get:
+      tags: [Operations Panel]
+      x-required-permission: ops.health.read
+      responses: { "200": { description: Maintenance windows } }
+    post:
+      tags: [Operations Panel]
+      x-required-permission: ops.infrastructure.manage
+      responses: { "201": { description: Maintenance requested } }
+  /api/v1/operations/maintenance/{id}/approve:
+    post:
+      tags: [Operations Panel]
+      x-required-permission: "ops.infrastructure.manage OR eng.releases.manage"
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Maintenance approved } }
+  /api/v1/operations/maintenance/{id}/start:
+    post:
+      tags: [Operations Panel]
+      x-required-permission: ops.infrastructure.manage
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Maintenance started } }
+  /api/v1/operations/maintenance/{id}/complete:
+    post:
+      tags: [Operations Panel]
+      x-required-permission: ops.infrastructure.manage
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Maintenance completed } }
+  /api/v1/operations/jobs:
+    get:
+      tags: [Operations Panel]
+      x-required-permission: ops.health.read
+      responses: { "200": { description: Scheduled job execution history } }
+  /api/v1/operations/incidents:
+    get:
+      tags: [Operations Panel]
+      x-required-permission: ops.incidents.read
+      responses: { "200": { description: Incidents } }
+    post:
+      tags: [Operations Panel]
+      x-required-permission: ops.incidents.manage
+      responses: { "201": { description: Incident created } }
+  /api/v1/operations/incidents/{id}:
+    patch:
+      tags: [Operations Panel]
+      x-required-permission: ops.incidents.manage
+      parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
+      responses: { "200": { description: Incident updated } }
+  /api/v1/operations/health:
+    get:
+      tags: [Operations Panel]
+      x-required-permission: ops.health.read
+      responses: { "200": { description: Aggregated health + DB latency + snapshot } }

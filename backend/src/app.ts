@@ -1,9 +1,11 @@
+import path from "node:path";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-import { allowedOrigins } from "./config/env.js";
+import { allowedOrigins, env } from "./config/env.js";
 import { requestIdMiddleware } from "./middleware/requestId.js";
+import { metricsMiddleware } from "./middleware/metrics.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { healthRouter } from "./modules/health/health.routes.js";
 import { productRouter } from "./modules/products/product.routes.js";
@@ -17,6 +19,11 @@ import { cmsRouter } from "./modules/cms/cms.routes.js";
 import { adminCmsRouter } from "./modules/cms/admin.cms.routes.js";
 import { adminAnalyticsRouter } from "./modules/analytics/admin.analytics.routes.js";
 import { adminAuditRouter } from "./modules/audit/admin.audit.routes.js";
+import { developerRouter } from "./modules/developer/developer.routes.js";
+import { securityRouter } from "./modules/security/security.routes.js";
+import { recordSecurityEvent } from "./modules/security/security.service.js";
+import { operationsRouter } from "./modules/operations/operations.routes.js";
+import { maintenanceModeMiddleware } from "./modules/operations/maintenance.middleware.js";
 import { uploadRouter } from "./modules/uploads/upload.routes.js";
 import { cartRouter } from "./modules/cart/cart.routes.js";
 import { wishlistRouter } from "./modules/wishlist/wishlist.routes.js";
@@ -42,6 +49,7 @@ export function createApp() {
 
   app.disable("x-powered-by");
   app.use(requestIdMiddleware);
+  app.use(metricsMiddleware);
   app.use(helmet());
   app.use(
     cors({
@@ -62,6 +70,22 @@ export function createApp() {
       max: 300,
       standardHeaders: true,
       legacyHeaders: false,
+      handler: (req, res, _next, options) => {
+        recordSecurityEvent({
+          category: "rate_limit_violation",
+          severity: "MEDIUM",
+          requestId: res.locals.requestId as string | undefined,
+          resource: req.originalUrl,
+        });
+        res.status(options.statusCode).json({
+          success: false,
+          error: {
+            code: "RATE_LIMITED",
+            message: "Too many requests, please try again later.",
+            details: [],
+          },
+        });
+      },
     }),
   );
 
@@ -84,8 +108,14 @@ export function createApp() {
   );
 
   app.use(express.json({ limit: "1mb" }));
+  app.use(maintenanceModeMiddleware);
 
   app.use("/health", healthRouter);
+  if (env.NODE_ENV !== "production") {
+    app.get("/api/v1/docs/openapi.yaml", (_req, res) => {
+      res.sendFile(path.resolve(process.cwd(), "openapi", "openapi.yaml"));
+    });
+  }
   app.use("/api/v1/users", userRouter);
   app.use("/api/v1/admin/users", adminUserRouter);
   app.use("/api/v1/products", productRouter);
@@ -111,6 +141,9 @@ export function createApp() {
   app.use("/api/v1/admin/returns", adminReturnRouter);
   app.use("/api/v1/admin/analytics", adminAnalyticsRouter);
   app.use("/api/v1/admin/audit-logs", adminAuditRouter);
+  app.use("/api/v1/developer", developerRouter);
+  app.use("/api/v1/security", securityRouter);
+  app.use("/api/v1/operations", operationsRouter);
   app.use("/api/v1/addresses", addressRouter);
   app.use("/api/v1/payments", paymentRouter);
   app.use("/api/v1/refunds", refundRouter);

@@ -12,6 +12,7 @@ import { RefundModel } from "./refund.model.js";
 import { InventoryReservationModel } from "../inventory/reservation.model.js";
 import { confirmReservationOnce, releaseReservationOnce } from "../inventory/reservation.service.js";
 import { enqueueNotification } from "../notifications/notification.service.js";
+import { recordSecurityEvent } from "../security/security.service.js";
 import { sendError, sendSuccess } from "../../utils/response.js";
 
 const STALE_PROCESSING_MS = 5 * 60 * 1000;
@@ -30,6 +31,13 @@ export async function handleRazorpayWebhook(req: Request, res: Response): Promis
 
   const signature = req.header("x-razorpay-signature") ?? "";
   if (!verifyRazorpayWebhookSignature(rawBody, signature, env.RAZORPAY_WEBHOOK_SECRET)) {
+    recordSecurityEvent({
+      category: "invalid_webhook_signature",
+      severity: "HIGH",
+      requestId: res.locals.requestId as string | undefined,
+      resource: req.originalUrl,
+      metadata: { provider: "razorpay" },
+    });
     sendError(res, 400, "INVALID_WEBHOOK_SIGNATURE", "Invalid Razorpay webhook signature.");
     return;
   }

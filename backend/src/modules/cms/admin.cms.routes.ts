@@ -96,7 +96,9 @@ function assertPagePublishable(page: {
   }
 }
 
-adminCmsRouter.use(requireAuth, requirePermission("business.content.manage"));
+const cmsAuth = [requireAuth, requirePermission("business.content.manage")];
+adminCmsRouter.use("/pages", ...cmsAuth);
+adminCmsRouter.use("/banners", ...cmsAuth);
 
 // --- Pages ---
 adminCmsRouter.get("/pages", async (_req, res, next) => {

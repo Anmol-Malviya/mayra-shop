@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import { env } from "../../config/env.js";
 import { logger } from "../../config/logger.js";
+import { recordSecurityEvent } from "../security/security.service.js";
 import { sendError, sendSuccess } from "../../utils/response.js";
 import { UserModel } from "./user.model.js";
 import { AdminUserModel } from "./adminUser.model.js";
@@ -119,6 +120,13 @@ export async function handleClerkWebhook(req: Request, res: Response): Promise<v
     )
   ) {
     sendError(res, 400, "INVALID_WEBHOOK_SIGNATURE", "Invalid Clerk webhook signature.");
+    recordSecurityEvent({
+      category: "invalid_webhook_signature",
+      severity: "HIGH",
+      requestId: res.locals.requestId as string | undefined,
+      resource: req.originalUrl,
+      metadata: { provider: "clerk" },
+    });
     return;
   }
 

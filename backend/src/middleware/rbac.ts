@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { ApiError } from "../utils/ApiError.js";
+import { recordSecurityEvent } from "../modules/security/security.service.js";
 
 export type BusinessRole =
   | "guest"
@@ -336,6 +337,14 @@ export function requirePermission(permission: Permission) {
     }
 
     if (!hasPermission(authUser.role, permission, authUser.permissions)) {
+      recordSecurityEvent({
+        category: "permission_denied",
+        severity: "MEDIUM",
+        actorId: authUser.userId,
+        requestId: res.locals.requestId as string | undefined,
+        resource: req.originalUrl,
+        metadata: { role: authUser.role, requiredPermission: permission },
+      });
       next(new ApiError(403, "FORBIDDEN", "You do not have permission to perform this action."));
       return;
     }
