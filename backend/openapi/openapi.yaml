@@ -518,6 +518,7 @@ paths:
     get:
       tags: [Business Admin]
       x-required-permission: business.products.read
+      summary: Get product detail
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Product detail } }
     patch:
@@ -571,30 +572,36 @@ paths:
     get:
       tags: [Business Admin]
       x-required-permission: business.content.manage
+      summary: List CMS pages
       responses: { "200": { description: Pages } }
     post:
       tags: [Business Admin]
       x-required-permission: business.content.manage
+      summary: Create CMS page
       responses: { "201": { description: Created page } }
   /api/v1/admin/pages/{id}:
     patch:
       tags: [Business Admin]
       x-required-permission: business.content.manage
+      summary: Update CMS page
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Updated page } }
   /api/v1/admin/banners:
     get:
       tags: [Business Admin]
       x-required-permission: business.content.manage
+      summary: List promotional banners
       responses: { "200": { description: Banners } }
     post:
       tags: [Business Admin]
       x-required-permission: business.content.manage
+      summary: Create promotional banner
       responses: { "201": { description: Created banner } }
   /api/v1/admin/banners/{id}:
     patch:
       tags: [Business Admin]
       x-required-permission: business.content.manage
+      summary: Update promotional banner
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Updated banner } }
   /api/v1/admin/inventory:
@@ -631,17 +638,20 @@ paths:
     get:
       tags: [Business Admin]
       x-required-permission: business.orders.read
+      summary: List paginated orders
       responses: { "200": { description: Paginated orders } }
   /api/v1/admin/orders/{id}:
     get:
       tags: [Business Admin]
       x-required-permission: business.orders.read
+      summary: Get order snapshot and linked records
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Order snapshot + linked records } }
   /api/v1/admin/orders/{id}/status:
     patch:
       tags: [Business Admin]
       x-required-permission: business.orders.update
+      summary: Update order status
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses:
         "200": { description: Status updated }
@@ -650,57 +660,68 @@ paths:
     get:
       tags: [Business Admin]
       x-required-permission: business.shipping.manage
+      summary: List shipments
       responses: { "200": { description: Shipments } }
     post:
       tags: [Business Admin]
       x-required-permission: business.shipping.manage
+      summary: Create shipment
       responses: { "201": { description: Shipment created } }
   /api/v1/admin/shipments/{id}:
     patch:
       tags: [Business Admin]
       x-required-permission: business.shipping.manage
+      summary: Update shipment
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Shipment updated } }
   /api/v1/admin/coupons:
     get:
       tags: [Business Admin]
       x-required-permission: business.coupons.manage
+      summary: List coupons with usage summary
       responses: { "200": { description: Coupons with usageSummary } }
     post:
       tags: [Business Admin]
       x-required-permission: business.coupons.manage
+      summary: Create coupon
       responses: { "201": { description: Coupon created } }
   /api/v1/admin/coupons/{id}:
     get:
       tags: [Business Admin]
       x-required-permission: business.coupons.manage
+      summary: Get coupon detail with redemptions
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Coupon detail with redemptions } }
     patch:
       tags: [Business Admin]
       x-required-permission: business.coupons.manage
+      summary: Update coupon
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Coupon updated } }
   /api/v1/admin/payments:
     get:
       tags: [Business Admin]
       x-required-permission: business.payments.read
+      summary: List payments with reconciled flag
       responses: { "200": { description: Payments with reconciled flag } }
   /api/v1/admin/returns:
     get:
       tags: [Business Admin]
       x-required-permission: business.returns.manage
+      summary: List return requests
       responses: { "200": { description: Return requests } }
   /api/v1/admin/returns/{id}/approve:
     post:
       tags: [Business Admin]
       x-required-permission: business.returns.manage
+      summary: Approve return request
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Return approved } }
   /api/v1/admin/returns/{id}/reject:
     post:
       tags: [Business Admin]
       x-required-permission: business.returns.manage
+      summary: Reject return request
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Return rejected } }
 
@@ -709,17 +730,20 @@ paths:
     get:
       tags: [Analytics]
       x-required-permission: business.analytics.read
+      summary: Get KPI overview and verified revenue
       responses: { "200": { description: KPI overview + verified revenue } }
   /api/v1/admin/analytics/sales:
     get:
       tags: [Analytics]
       x-required-permission: business.analytics.read
+      summary: Get revenue, orders, and AOV series
       responses: { "200": { description: Revenue/orders/AOV series } }
   /api/v1/admin/analytics/products:
     get:
       tags: [Analytics]
       x-required-permission: business.analytics.read
-      responses: { "200": { description: Top-selling, low-stock, and out-of-stock SKUs } }
+      summary: Get top-selling, low-stock, and out-of-stock SKUs
+      responses: { "200": { description: "Top-selling, low-stock, and out-of-stock SKUs" } }
   /api/v1/admin/audit-logs:
     get:
       tags: [Audit]
@@ -732,65 +756,78 @@ paths:
     get:
       tags: [Developer Panel]
       x-required-permission: eng.docs.read
+      summary: Get service health and engineering overview
       responses: { "200": { description: Service health & engineering overview } }
   /api/v1/developer/projects:
     get:
       tags: [Developer Panel]
       x-required-permission: eng.docs.read
+      summary: List engineering projects
       responses: { "200": { description: Engineering projects } }
     post:
       tags: [Developer Panel]
       x-required-permission: eng.releases.manage
+      summary: Create engineering project
       responses: { "201": { description: Project created } }
   /api/v1/developer/tasks:
     get:
       tags: [Developer Panel]
       x-required-permission: eng.docs.read
-      responses: { "200": { description: Tasks (assigned for dev, all for senior_dev) } }
+      summary: List engineering tasks
+      responses: { "200": { description: "Tasks (assigned for dev, all for senior_dev)" } }
     post:
       tags: [Developer Panel]
       x-required-permission: eng.releases.manage
+      summary: Create engineering task
       responses: { "201": { description: Task created } }
   /api/v1/developer/tasks/{id}:
     patch:
       tags: [Developer Panel]
       x-required-permission: eng.docs.read
+      summary: Update engineering task
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Task updated } }
   /api/v1/developer/issues:
     get:
       tags: [Developer Panel]
       x-required-permission: eng.logs.read
+      summary: List technical issues
       responses: { "200": { description: Technical issues } }
   /api/v1/developer/issues/{id}:
     patch:
       tags: [Developer Panel]
       x-required-permission: eng.logs.read
+      summary: Update technical issue
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Issue updated } }
   /api/v1/developer/api-metrics:
     get:
       tags: [Developer Panel]
       x-required-permission: eng.metrics.read
+      summary: Get aggregated endpoint latency and error rates
       responses: { "200": { description: Aggregated endpoint latency & error rates } }
   /api/v1/developer/logs:
     get:
       tags: [Developer Panel]
       x-required-permission: eng.logs.read
+      summary: Query redacted structured log index
       responses: { "200": { description: Redacted structured log index } }
   /api/v1/developer/deployments:
     get:
       tags: [Developer Panel]
       x-required-permission: eng.docs.read
+      summary: List deployments
       responses: { "200": { description: Deployments } }
   /api/v1/developer/releases:
     get:
       tags: [Developer Panel]
       x-required-permission: eng.docs.read
+      summary: List releases
       responses: { "200": { description: Releases } }
     post:
       tags: [Developer Panel]
       x-required-permission: "eng.releases.manage (required for production + approved changeRequestId)"
+      summary: Create release
       responses:
         "201": { description: Release created }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -798,6 +835,7 @@ paths:
     post:
       tags: [Developer Panel]
       x-required-permission: eng.docs.read
+      summary: Create change request
       responses: { "201": { description: Change request created } }
 
   # --- Security Panel ---
@@ -805,6 +843,7 @@ paths:
     get:
       tags: [Security Panel]
       x-required-permission: security.audit.read
+      summary: Get derived security posture overview
       responses: { "200": { description: Derived security posture overview } }
   /api/v1/security/events:
     get:
@@ -816,20 +855,24 @@ paths:
     get:
       tags: [Security Panel]
       x-required-permission: security.access.read
+      summary: List access reviews
       responses: { "200": { description: Access reviews } }
     post:
       tags: [Security Panel]
       x-required-permission: security.access.manage
+      summary: Create access review
       responses: { "201": { description: Access review created } }
   /api/v1/security/vulnerabilities:
     get:
       tags: [Security Panel]
       x-required-permission: security.audit.read
+      summary: List vulnerability records
       responses: { "200": { description: Vulnerability records } }
   /api/v1/security/vulnerabilities/{id}:
     patch:
       tags: [Security Panel]
       x-required-permission: security.policies.manage
+      summary: Update vulnerability record
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses:
         "200": { description: Vulnerability updated }
@@ -838,32 +881,38 @@ paths:
     get:
       tags: [Security Panel]
       x-required-permission: security.access.read
+      summary: List permitted Clerk session metadata
       responses: { "200": { description: Permitted Clerk session metadata } }
   /api/v1/security/sessions/{sessionId}/revoke:
     post:
       tags: [Security Panel]
       x-required-permission: security.sessions.revoke
+      summary: Revoke Clerk session
       parameters: [{ name: sessionId, in: path, required: true, schema: { type: string } }]
       responses: { "200": { description: Session revoked via Clerk } }
   /api/v1/security/webhooks:
     get:
       tags: [Security Panel]
       x-required-permission: security.audit.read
+      summary: List webhook delivery and signature history
       responses: { "200": { description: Webhook delivery & signature history } }
   /api/v1/security/database-health:
     get:
       tags: [Security Panel]
       x-required-permission: security.audit.read
+      summary: Get DB ping latency and collection count
       responses: { "200": { description: DB ping latency and collection count } }
   /api/v1/security/backup-status:
     get:
       tags: [Security Panel]
       x-required-permission: security.audit.read
+      summary: Get backup policy metadata
       responses: { "200": { description: Backup policy metadata } }
   /api/v1/security/reports:
     get:
       tags: [Security Panel]
       x-required-permission: security.audit.read
+      summary: Export redacted security report
       responses: { "200": { description: Redacted security report export } }
 
   # --- Operations Panel ---
@@ -871,56 +920,67 @@ paths:
     get:
       tags: [Operations Panel]
       x-required-permission: ops.health.read
+      summary: Get operations overview
       responses: { "200": { description: Operations overview } }
   /api/v1/operations/maintenance:
     get:
       tags: [Operations Panel]
       x-required-permission: ops.health.read
+      summary: List maintenance windows
       responses: { "200": { description: Maintenance windows } }
     post:
       tags: [Operations Panel]
       x-required-permission: ops.infrastructure.manage
+      summary: Request maintenance window
       responses: { "201": { description: Maintenance requested } }
   /api/v1/operations/maintenance/{id}/approve:
     post:
       tags: [Operations Panel]
       x-required-permission: "ops.infrastructure.manage OR eng.releases.manage"
+      summary: Approve maintenance window
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Maintenance approved } }
   /api/v1/operations/maintenance/{id}/start:
     post:
       tags: [Operations Panel]
       x-required-permission: ops.infrastructure.manage
+      summary: Start maintenance window
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Maintenance started } }
   /api/v1/operations/maintenance/{id}/complete:
     post:
       tags: [Operations Panel]
       x-required-permission: ops.infrastructure.manage
+      summary: Complete maintenance window
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Maintenance completed } }
   /api/v1/operations/jobs:
     get:
       tags: [Operations Panel]
       x-required-permission: ops.health.read
+      summary: List scheduled job execution history
       responses: { "200": { description: Scheduled job execution history } }
   /api/v1/operations/incidents:
     get:
       tags: [Operations Panel]
       x-required-permission: ops.incidents.read
+      summary: List operational incidents
       responses: { "200": { description: Incidents } }
     post:
       tags: [Operations Panel]
       x-required-permission: ops.incidents.manage
+      summary: Create operational incident
       responses: { "201": { description: Incident created } }
   /api/v1/operations/incidents/{id}:
     patch:
       tags: [Operations Panel]
       x-required-permission: ops.incidents.manage
+      summary: Update operational incident
       parameters: [{ $ref: "#/components/parameters/ObjectIdParam" }]
       responses: { "200": { description: Incident updated } }
   /api/v1/operations/health:
     get:
       tags: [Operations Panel]
       x-required-permission: ops.health.read
+      summary: Get aggregated health, DB latency, and snapshot
       responses: { "200": { description: Aggregated health + DB latency + snapshot } }
