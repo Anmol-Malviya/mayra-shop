@@ -35,8 +35,8 @@ const cartItemSchema = new Schema<ICartItem>(
 
 const cartSchema = new Schema<ICart>(
   {
-    userId: { type: String, index: true, sparse: true },
-    guestSessionId: { type: String, index: true, sparse: true },
+    userId: { type: String },
+    guestSessionId: { type: String },
     items: [cartItemSchema],
     couponCode: { type: String, uppercase: true, trim: true },
     mergedAt: { type: Date },

@@ -57,7 +57,7 @@ const PROTECTED_TERMINAL_STATES: Set<PaymentStatus> = new Set([
 
 export function canApplyPaymentEvent(
   currentStatus: PaymentStatus,
-  incomingEvent: "payment.captured" | "payment.failed" | "refund.processed",
+  incomingEvent: "payment.captured" | "payment.failed" | "refund.processed" | "refund.failed",
 ): boolean {
   if (incomingEvent === "payment.failed") {
     return !PROTECTED_TERMINAL_STATES.has(currentStatus);
@@ -65,7 +65,7 @@ export function canApplyPaymentEvent(
   if (incomingEvent === "payment.captured") {
     return !PROTECTED_TERMINAL_STATES.has(currentStatus);
   }
-  if (incomingEvent === "refund.processed") {
+  if (incomingEvent === "refund.processed" || incomingEvent === "refund.failed") {
     return currentStatus === "captured" || currentStatus === "partially_refunded" || currentStatus === "disputed";
   }
   return false;

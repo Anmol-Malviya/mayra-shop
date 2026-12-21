@@ -2,9 +2,11 @@ import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   calculateOrderTotals,
+  calculateOrderTotalsMinor,
   indianPhoneRegex,
   indianPincodeRegex,
   validateCouponDiscount,
+  validateCouponDiscountMinor,
 } from "../src/modules/orders/pricing.js";
 import {
   verifyRazorpayPaymentSignature,
@@ -23,6 +25,40 @@ describe("Checkout pricing & GST calculation", () => {
     expect(summary.taxableAmount).toBe(3500);
     expect(summary.taxAmount).toBe(420);
     expect(summary.total).toBe(4020);
+    expect(summary.totalMinor).toBe(402000);
+    expect(summary.currency).toBe("INR");
+  });
+
+  it("computes integer-paise totals without floating-point drift", () => {
+    const minor = calculateOrderTotalsMinor(
+      [
+        { unitPriceMinor: 1999, quantity: 3, taxRate: 12 },
+        { unitPriceMinor: 1005, quantity: 1, taxRate: 5 },
+      ],
+      500,
+      9900,
+    );
+    expect(minor.currency).toBe("INR");
+    expect(Number.isInteger(minor.subtotalMinor)).toBe(true);
+    expect(Number.isInteger(minor.discountMinor)).toBe(true);
+    expect(Number.isInteger(minor.taxAmountMinor)).toBe(true);
+    expect(Number.isInteger(minor.totalMinor)).toBe(true);
+    expect(minor.subtotalMinor).toBe(7002);
+    expect(minor.taxableAmountMinor).toBe(6502);
+    expect(minor.totalMinor).toBe(minor.taxableAmountMinor + minor.taxAmountMinor + minor.shippingCostMinor);
+
+    const couponMinor = validateCouponDiscountMinor(
+      {
+        discountType: "percentage",
+        discountValue: 10,
+        minOrderValue: 50,
+        isActive: true,
+        usedCount: 0,
+      },
+      7002,
+    );
+    expect(Number.isInteger(couponMinor)).toBe(true);
+    expect(couponMinor).toBe(700);
   });
 
   it("validates percentage and fixed coupons safely", () => {

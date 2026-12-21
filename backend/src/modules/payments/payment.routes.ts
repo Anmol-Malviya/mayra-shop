@@ -4,11 +4,14 @@ import mongoose from "mongoose";
 import Razorpay from "razorpay";
 import { env } from "../../config/env.js";
 import { OrderModel, type IOrder } from "../orders/order.model.js";
+import { PaymentModel, type IPayment } from "./payment.model.js";
 import { InventoryReservationModel } from "../inventory/reservation.model.js";
 import { confirmReservationOnce } from "../inventory/reservation.service.js";
 import { verifyRazorpayPaymentSignature } from "./razorpay.verify.js";
 import { reconcileProviderPayment } from "./reconciliation.js";
-import { requireAuth } from "../../middleware/auth.js";
+import { requireAuth, type AuthUser } from "../../middleware/auth.js";
+import { hasPermission } from "../../middleware/rbac.js";
+import { enqueueNotification } from "../notifications/notification.service.js";
 import { sendSuccess } from "../../utils/response.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { validate } from "../../middleware/validate.js";
@@ -32,6 +35,34 @@ const verifySchema = z.object({
 
 paymentRouter.use(requireAuth);
 
+paymentRouter.get("/:id", async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      throw new ApiError(400, "INVALID_PAYMENT_ID", "Invalid payment ID.");
+    }
+
+    const authUser = res.locals.authUser as AuthUser;
+    const payment = await PaymentModel.findById(req.params.id)
+      .select(
+        "_id orderId userId provider providerOrderId providerPaymentId amountMinor currency status verificationMeta failureReason rawEventIds createdAt updatedAt",
+      )
+      .lean<IPayment | null>();
+
+    if (!payment) {
+      throw new ApiError(404, "PAYMENT_NOT_FOUND", "Payment not found.");
+    }
+
+    const canReadAny = hasPermission(authUser.role, "business.payments.read", authUser.permissions);
+    if (!canReadAny && payment.userId !== authUser.userId) {
+      throw new ApiError(403, "FORBIDDEN", "You do not have access to this payment.");
+    }
+
+    sendSuccess(res, payment);
+  } catch (err) {
+    next(err);
+  }
+});
+
 paymentRouter.post("/create-order", validate(createOrderSchema), async (req, res, next) => {
   try {
     if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) {
@@ -44,17 +75,19 @@ paymentRouter.post("/create-order", validate(createOrderSchema), async (req, res
     if (order.userId !== userId) {
       throw new ApiError(403, "FORBIDDEN", "You do not have access to this order.");
     }
-    if (order.orderStatus === "cancelled") {
+    if (order.orderStatus === "CANCELLED") {
       throw new ApiError(409, "ORDER_CANCELLED", "Cannot create payment for a cancelled order.");
     }
     if (order.paymentStatus === "captured" || order.paymentStatus === "refunded") {
       throw new ApiError(409, "ORDER_ALREADY_PAID", "Order payment is already completed.");
     }
+    const amountMinor = order.totalMinor ?? Math.round(order.total * 100);
     if (order.razorpayOrderId) {
       sendSuccess(res, {
         orderId: order._id,
         razorpayOrderId: order.razorpayOrderId,
-        amount: Math.round(order.total * 100),
+        amount: amountMinor,
+        amountMinor,
         currency: order.currency || "INR",
         keyId: env.RAZORPAY_KEY_ID,
       });
@@ -67,7 +100,7 @@ paymentRouter.post("/create-order", validate(createOrderSchema), async (req, res
     });
 
     const rzpOrder = await razorpay.orders.create({
-      amount: Math.round(order.total * 100),
+      amount: amountMinor,
       currency: order.currency || "INR",
       receipt: order.orderNumber,
     });
@@ -83,10 +116,29 @@ paymentRouter.post("/create-order", validate(createOrderSchema), async (req, res
       throw new ApiError(500, "PAYMENT_ORDER_PERSIST_FAILED", "Failed to persist Razorpay order ID.");
     }
 
+    const canonicalAmountMinor = canonicalOrder.totalMinor ?? Math.round(canonicalOrder.total * 100);
+    await PaymentModel.findOneAndUpdate(
+      { providerOrderId: canonicalOrder.razorpayOrderId },
+      {
+        $setOnInsert: {
+          orderId: canonicalOrder._id,
+          userId: canonicalOrder.userId ?? userId,
+          provider: "razorpay",
+          providerOrderId: canonicalOrder.razorpayOrderId,
+          amountMinor: canonicalAmountMinor,
+          currency: canonicalOrder.currency || "INR",
+          status: "pending",
+          rawEventIds: [],
+        },
+      },
+      { upsert: true, new: true },
+    );
+
     sendSuccess(res, {
       orderId: canonicalOrder._id,
       razorpayOrderId: canonicalOrder.razorpayOrderId,
-      amount: Math.round(canonicalOrder.total * 100),
+      amount: canonicalAmountMinor,
+      amountMinor: canonicalAmountMinor,
       currency: canonicalOrder.currency || "INR",
       keyId: env.RAZORPAY_KEY_ID,
     });
@@ -112,7 +164,7 @@ paymentRouter.post("/verify", validate(verifySchema), async (req, res, next) => 
     if (existing.razorpayOrderId !== razorpayOrderId) {
       throw new ApiError(400, "ORDER_MISMATCH", "Razorpay order ID does not match internal order.");
     }
-    if (existing.orderStatus === "cancelled") {
+    if (existing.orderStatus === "CANCELLED") {
       throw new ApiError(409, "ORDER_CANCELLED", "Cannot mark a cancelled order as paid.");
     }
 
@@ -169,18 +221,18 @@ paymentRouter.post("/verify", validate(verifySchema), async (req, res, next) => 
             userId,
             razorpayOrderId,
             paymentStatus: { $nin: ["captured", "refunded", "partially_refunded"] },
-            orderStatus: { $ne: "cancelled" },
+            orderStatus: { $ne: "CANCELLED" },
           },
           {
             $set: {
               paymentStatus: "captured",
-              orderStatus: "confirmed",
+              orderStatus: "CONFIRMED",
               razorpayPaymentId,
             },
             $push: {
               statusHistory: {
                 from: existing.orderStatus,
-                to: "confirmed",
+                to: "CONFIRMED",
                 actorId: userId,
                 reason: "Razorpay signature verified",
                 at: new Date(),
@@ -199,6 +251,27 @@ paymentRouter.post("/verify", validate(verifySchema), async (req, res, next) => 
           throw new ApiError(409, "ORDER_STATE_CONFLICT", "Order state changed concurrently; retry reconciliation.");
         }
 
+        const verifyAmountMinor = updated.totalMinor ?? Math.round(updated.total * 100);
+        await PaymentModel.findOneAndUpdate(
+          { providerOrderId: razorpayOrderId },
+          {
+            $set: {
+              orderId: updated._id,
+              userId: updated.userId ?? userId,
+              provider: "razorpay",
+              providerOrderId: razorpayOrderId,
+              providerPaymentId: razorpayPaymentId,
+              amountMinor: verifyAmountMinor,
+              currency: updated.currency || "INR",
+              status: "captured",
+              "verificationMeta.signatureVerified": true,
+              "verificationMeta.reconciledAt": new Date(),
+              ...(providerPayment.method ? { "verificationMeta.method": String(providerPayment.method) } : {}),
+            },
+          },
+          { upsert: true, new: true, session },
+        );
+
         const activeReservations = await InventoryReservationModel.find({
           orderId: updated._id,
           status: "ACTIVE",
@@ -212,6 +285,17 @@ paymentRouter.post("/verify", validate(verifySchema), async (req, res, next) => 
       });
     } finally {
       await session.endSession();
+    }
+
+    if (updated) {
+      const confirmed = updated as IOrder;
+      await enqueueNotification({
+        userId: confirmed.userId ?? userId,
+        type: "order_confirmed",
+        template: "order_confirmed",
+        dedupeKey: `order_confirmed:${String(confirmed._id)}`,
+        payload: { orderId: String(confirmed._id), orderNumber: confirmed.orderNumber },
+      });
     }
 
     sendSuccess(res, { verified: true, order: updated });

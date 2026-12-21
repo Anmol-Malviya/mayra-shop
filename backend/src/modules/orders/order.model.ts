@@ -9,6 +9,7 @@ export interface IOrderItem {
   color: string;
   quantity: number;
   unitPrice: number;
+  unitPriceMinor?: number;
   taxRate: number;
 }
 
@@ -30,10 +31,15 @@ export interface IOrder extends Document {
   items: IOrderItem[];
   shippingAddress: IOrderAddressSnapshot;
   subtotal: number;
+  subtotalMinor?: number;
   discount: number;
+  discountMinor?: number;
   taxAmount: number;
+  taxAmountMinor?: number;
   shippingCost: number;
+  shippingCostMinor?: number;
   total: number;
+  totalMinor?: number;
   currency: string;
   couponCode?: string;
   paymentMethod: "razorpay" | "cod";
@@ -66,6 +72,11 @@ const orderSchema = new Schema<IOrder>(
         color: { type: String, default: "" },
         quantity: { type: Number, required: true, min: 1 },
         unitPrice: { type: Number, required: true, min: 0 },
+        unitPriceMinor: {
+          type: Number,
+          min: 0,
+          validate: { validator: Number.isInteger, message: "unitPriceMinor must be an integer (paise)" },
+        },
         taxRate: { type: Number, required: true, min: 0 },
       },
     ],
@@ -80,28 +91,59 @@ const orderSchema = new Schema<IOrder>(
       country: { type: String, default: "IN" },
     },
     subtotal: { type: Number, required: true, min: 0 },
+    subtotalMinor: {
+      type: Number,
+      min: 0,
+      validate: { validator: Number.isInteger, message: "subtotalMinor must be an integer (paise)" },
+    },
     discount: { type: Number, default: 0, min: 0 },
+    discountMinor: {
+      type: Number,
+      default: 0,
+      min: 0,
+      validate: { validator: Number.isInteger, message: "discountMinor must be an integer (paise)" },
+    },
     taxAmount: { type: Number, default: 0, min: 0 },
+    taxAmountMinor: {
+      type: Number,
+      default: 0,
+      min: 0,
+      validate: { validator: Number.isInteger, message: "taxAmountMinor must be an integer (paise)" },
+    },
     shippingCost: { type: Number, default: 0, min: 0 },
+    shippingCostMinor: {
+      type: Number,
+      default: 0,
+      min: 0,
+      validate: { validator: Number.isInteger, message: "shippingCostMinor must be an integer (paise)" },
+    },
     total: { type: Number, required: true, min: 0 },
+    totalMinor: {
+      type: Number,
+      min: 0,
+      validate: { validator: Number.isInteger, message: "totalMinor must be an integer (paise)" },
+    },
     currency: { type: String, default: "INR" },
     couponCode: { type: String },
     paymentMethod: { type: String, enum: ["razorpay", "cod"], default: "razorpay" },
     orderStatus: {
       type: String,
       enum: [
-        "pending",
-        "confirmed",
-        "processing",
-        "packed",
-        "shipped",
-        "delivered",
-        "cancelled",
-        "return_requested",
-        "returned",
-        "partially_returned",
+        "PENDING_PAYMENT",
+        "CONFIRMED",
+        "PROCESSING",
+        "READY_TO_SHIP",
+        "SHIPPED",
+        "DELIVERED",
+        "CANCELLATION_REQUESTED",
+        "CANCELLED",
+        "RETURN_REQUESTED",
+        "RETURN_APPROVED",
+        "RETURNED",
+        "COMPLETED",
+        "PAYMENT_REVIEW",
       ],
-      default: "pending",
+      default: "PENDING_PAYMENT",
       index: true,
     },
     paymentStatus: {

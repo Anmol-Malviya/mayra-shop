@@ -1,107 +1,322 @@
 import type { Request, Response, NextFunction } from "express";
 import { ApiError } from "../utils/ApiError.js";
 
-export type UserRole =
+export type BusinessRole =
   | "guest"
   | "customer"
   | "support_manager"
   | "order_manager"
   | "product_manager"
+  | "inventory_manager"
+  | "finance_manager"
+  | "content_manager"
   | "store_manager"
   | "super_admin";
 
-export type Permission =
-  | "products.read"
-  | "products.create"
-  | "products.update"
-  | "products.delete"
-  | "products.publish"
-  | "inventory.read"
-  | "inventory.update"
-  | "orders.read"
-  | "orders.update"
-  | "orders.cancel"
-  | "payments.read"
-  | "payments.refund"
-  | "customers.read"
-  | "customers.update"
-  | "coupons.manage"
-  | "shipping.manage"
-  | "returns.manage"
-  | "analytics.read"
-  | "staff.read"
-  | "staff.manage"
-  | "settings.manage"
-  | "audit.read"
-  | "seo.read"
-  | "seo.manage"
-  | "content.manage";
+export type TechnicalRole =
+  | "developer"
+  | "senior_dev"
+  | "security_auditor"
+  | "security_admin"
+  | "operations_engineer";
 
-const ALL_PERMISSIONS: Permission[] = [
-  "products.read",
-  "products.create",
-  "products.update",
-  "products.delete",
-  "products.publish",
-  "inventory.read",
-  "inventory.update",
-  "orders.read",
-  "orders.update",
-  "orders.cancel",
-  "payments.read",
-  "payments.refund",
-  "customers.read",
-  "customers.update",
-  "coupons.manage",
-  "shipping.manage",
-  "returns.manage",
-  "analytics.read",
-  "staff.read",
-  "staff.manage",
-  "settings.manage",
-  "audit.read",
-  "seo.read",
-  "seo.manage",
-  "content.manage",
+export type UserRole = BusinessRole | TechnicalRole;
+
+export const BUSINESS_ROLES: readonly BusinessRole[] = [
+  "guest",
+  "customer",
+  "support_manager",
+  "order_manager",
+  "product_manager",
+  "inventory_manager",
+  "finance_manager",
+  "content_manager",
+  "store_manager",
+  "super_admin",
+];
+
+export const TECHNICAL_ROLES: readonly TechnicalRole[] = [
+  "developer",
+  "senior_dev",
+  "security_auditor",
+  "security_admin",
+  "operations_engineer",
+];
+
+export const VALID_ROLES: readonly UserRole[] = [
+  ...BUSINESS_ROLES,
+  ...TECHNICAL_ROLES,
+];
+
+export type BusinessPermission =
+  | "business.products.read"
+  | "business.products.create"
+  | "business.products.update"
+  | "business.products.delete"
+  | "business.products.publish"
+  | "business.inventory.read"
+  | "business.inventory.update"
+  | "business.orders.read"
+  | "business.orders.update"
+  | "business.orders.cancel"
+  | "business.payments.read"
+  | "business.payments.refund"
+  | "business.finance.read"
+  | "business.finance.export"
+  | "business.customers.read"
+  | "business.customers.update"
+  | "business.coupons.manage"
+  | "business.shipping.manage"
+  | "business.returns.manage"
+  | "business.analytics.read"
+  | "business.staff.read"
+  | "business.staff.manage"
+  | "business.settings.manage"
+  | "business.seo.read"
+  | "business.seo.manage"
+  | "business.content.read"
+  | "business.content.manage";
+
+export type EngineeringPermission =
+  | "eng.docs.read"
+  | "eng.logs.read"
+  | "eng.metrics.read"
+  | "eng.feature_flags.read"
+  | "eng.feature_flags.manage"
+  | "eng.webhooks.read"
+  | "eng.webhooks.replay"
+  | "eng.staging.deploy"
+  | "eng.releases.manage"
+  | "eng.config.read";
+
+export type SecurityPermission =
+  | "security.audit.read"
+  | "security.alerts.read"
+  | "security.alerts.manage"
+  | "security.policies.read"
+  | "security.policies.manage"
+  | "security.access.read"
+  | "security.access.manage"
+  | "security.secrets.read"
+  | "security.secrets.manage"
+  | "security.sessions.revoke"
+  | "security.incidents.read"
+  | "security.incidents.manage";
+
+export type OperationsPermission =
+  | "ops.health.read"
+  | "ops.metrics.read"
+  | "ops.logs.read"
+  | "ops.alerts.read"
+  | "ops.alerts.manage"
+  | "ops.deployments.read"
+  | "ops.deployments.manage"
+  | "ops.infrastructure.read"
+  | "ops.infrastructure.manage"
+  | "ops.backups.read"
+  | "ops.backups.manage"
+  | "ops.incidents.read"
+  | "ops.incidents.manage";
+
+export type Permission =
+  | BusinessPermission
+  | EngineeringPermission
+  | SecurityPermission
+  | OperationsPermission;
+
+const ALL_BUSINESS_PERMISSIONS: BusinessPermission[] = [
+  "business.products.read",
+  "business.products.create",
+  "business.products.update",
+  "business.products.delete",
+  "business.products.publish",
+  "business.inventory.read",
+  "business.inventory.update",
+  "business.orders.read",
+  "business.orders.update",
+  "business.orders.cancel",
+  "business.payments.read",
+  "business.payments.refund",
+  "business.finance.read",
+  "business.finance.export",
+  "business.customers.read",
+  "business.customers.update",
+  "business.coupons.manage",
+  "business.shipping.manage",
+  "business.returns.manage",
+  "business.analytics.read",
+  "business.staff.read",
+  "business.staff.manage",
+  "business.settings.manage",
+  "business.seo.read",
+  "business.seo.manage",
+  "business.content.read",
+  "business.content.manage",
+];
+
+const ALL_SECURITY_PERMISSIONS: SecurityPermission[] = [
+  "security.audit.read",
+  "security.alerts.read",
+  "security.alerts.manage",
+  "security.policies.read",
+  "security.policies.manage",
+  "security.access.read",
+  "security.access.manage",
+  "security.secrets.read",
+  "security.secrets.manage",
+  "security.sessions.revoke",
+  "security.incidents.read",
+  "security.incidents.manage",
+];
+
+const ALL_OPERATIONS_PERMISSIONS: OperationsPermission[] = [
+  "ops.health.read",
+  "ops.metrics.read",
+  "ops.logs.read",
+  "ops.alerts.read",
+  "ops.alerts.manage",
+  "ops.deployments.read",
+  "ops.deployments.manage",
+  "ops.infrastructure.read",
+  "ops.infrastructure.manage",
+  "ops.backups.read",
+  "ops.backups.manage",
+  "ops.incidents.read",
+  "ops.incidents.manage",
+];
+
+const DEVELOPER_BASE_PERMISSIONS: Permission[] = [
+  "eng.docs.read",
+  "eng.logs.read",
+  "eng.metrics.read",
+  "eng.feature_flags.read",
+  "eng.webhooks.read",
+  "eng.config.read",
+  "ops.health.read",
+  "ops.metrics.read",
+  "ops.deployments.read",
 ];
 
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
+  // Business roles
   guest: [],
   customer: [],
-  support_manager: ["customers.read", "orders.read", "returns.manage"],
-  order_manager: ["orders.read", "orders.update", "orders.cancel", "shipping.manage", "returns.manage", "inventory.read"],
+  support_manager: [
+    "business.customers.read",
+    "business.orders.read",
+    "business.returns.manage",
+  ],
+  order_manager: [
+    "business.orders.read",
+    "business.orders.update",
+    "business.orders.cancel",
+    "business.shipping.manage",
+    "business.returns.manage",
+    "business.inventory.read",
+  ],
   product_manager: [
-    "products.read",
-    "products.create",
-    "products.update",
-    "products.publish",
-    "inventory.read",
-    "inventory.update",
-    "seo.read",
-    "seo.manage",
-    "content.manage",
+    "business.products.read",
+    "business.products.create",
+    "business.products.update",
+    "business.products.publish",
+    "business.inventory.read",
+    "business.inventory.update",
+    "business.seo.read",
+    "business.seo.manage",
+    "business.content.read",
+    "business.content.manage",
+  ],
+  inventory_manager: [
+    "business.products.read",
+    "business.inventory.read",
+    "business.inventory.update",
+    "business.orders.read",
+    "business.shipping.manage",
+  ],
+  finance_manager: [
+    "business.orders.read",
+    "business.payments.read",
+    "business.payments.refund",
+    "business.finance.read",
+    "business.finance.export",
+    "business.analytics.read",
+  ],
+  content_manager: [
+    "business.products.read",
+    "business.content.read",
+    "business.content.manage",
+    "business.seo.read",
+    "business.seo.manage",
   ],
   store_manager: [
-    "products.read",
-    "products.create",
-    "products.update",
-    "products.publish",
-    "inventory.read",
-    "inventory.update",
-    "orders.read",
-    "orders.update",
-    "orders.cancel",
-    "customers.read",
-    "customers.update",
-    "coupons.manage",
-    "shipping.manage",
-    "returns.manage",
-    "analytics.read",
-    "seo.read",
-    "seo.manage",
-    "content.manage",
+    "business.products.read",
+    "business.products.create",
+    "business.products.update",
+    "business.products.publish",
+    "business.inventory.read",
+    "business.inventory.update",
+    "business.orders.read",
+    "business.orders.update",
+    "business.orders.cancel",
+    "business.customers.read",
+    "business.customers.update",
+    "business.coupons.manage",
+    "business.shipping.manage",
+    "business.returns.manage",
+    "business.analytics.read",
+    "business.seo.read",
+    "business.seo.manage",
+    "business.content.read",
+    "business.content.manage",
   ],
-  super_admin: ALL_PERMISSIONS,
+  super_admin: [
+    ...ALL_BUSINESS_PERMISSIONS,
+    "security.audit.read",
+    "ops.health.read",
+  ],
+
+  // Technical roles (strictly separated from business data & finance by default)
+  developer: [...DEVELOPER_BASE_PERMISSIONS],
+  senior_dev: [
+    ...DEVELOPER_BASE_PERMISSIONS,
+    "eng.feature_flags.manage",
+    "eng.webhooks.replay",
+    "eng.staging.deploy",
+    "eng.releases.manage",
+    "ops.logs.read",
+    "ops.alerts.read",
+  ],
+  security_auditor: [
+    "security.audit.read",
+    "security.alerts.read",
+    "security.policies.read",
+    "security.access.read",
+    "security.incidents.read",
+    "business.staff.read",
+    "eng.docs.read",
+    "eng.logs.read",
+    "eng.config.read",
+    "ops.health.read",
+    "ops.logs.read",
+    "ops.deployments.read",
+  ],
+  security_admin: [
+    ...ALL_SECURITY_PERMISSIONS,
+    "business.staff.read",
+    "eng.config.read",
+    "ops.health.read",
+    "ops.logs.read",
+    "ops.alerts.read",
+  ],
+  operations_engineer: [
+    ...ALL_OPERATIONS_PERMISSIONS,
+    "eng.logs.read",
+    "eng.metrics.read",
+    "eng.config.read",
+    "eng.webhooks.read",
+    "security.alerts.read",
+    "security.incidents.read",
+  ],
 };
 
 export function hasPermission(role: UserRole, permission: Permission, explicit: Permission[] = []): boolean {

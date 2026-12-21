@@ -1,14 +1,17 @@
 export type OrderStatus =
-  | "pending"
-  | "confirmed"
-  | "processing"
-  | "packed"
-  | "shipped"
-  | "delivered"
-  | "cancelled"
-  | "return_requested"
-  | "returned"
-  | "partially_returned";
+  | "PENDING_PAYMENT"
+  | "CONFIRMED"
+  | "PROCESSING"
+  | "READY_TO_SHIP"
+  | "SHIPPED"
+  | "DELIVERED"
+  | "CANCELLATION_REQUESTED"
+  | "CANCELLED"
+  | "RETURN_REQUESTED"
+  | "RETURN_APPROVED"
+  | "RETURNED"
+  | "COMPLETED"
+  | "PAYMENT_REVIEW";
 
 export type PaymentStatus =
   | "pending"
@@ -29,16 +32,19 @@ export type ReturnStatus =
   | "completed";
 
 export const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  pending: ["confirmed", "cancelled"],
-  confirmed: ["processing", "cancelled"],
-  processing: ["packed", "cancelled"],
-  packed: ["shipped", "cancelled"],
-  shipped: ["delivered"],
-  delivered: ["return_requested"],
-  cancelled: [],
-  return_requested: ["returned", "partially_returned", "delivered"],
-  returned: [],
-  partially_returned: ["returned"],
+  PENDING_PAYMENT: ["CONFIRMED", "CANCELLED", "PAYMENT_REVIEW"],
+  CONFIRMED: ["PROCESSING", "CANCELLATION_REQUESTED", "PAYMENT_REVIEW"],
+  PROCESSING: ["READY_TO_SHIP", "CANCELLATION_REQUESTED"],
+  READY_TO_SHIP: ["SHIPPED", "CANCELLATION_REQUESTED"],
+  SHIPPED: ["DELIVERED"],
+  DELIVERED: ["RETURN_REQUESTED", "COMPLETED"],
+  CANCELLATION_REQUESTED: ["CANCELLED", "CONFIRMED", "PROCESSING"],
+  RETURN_REQUESTED: ["RETURN_APPROVED", "DELIVERED"],
+  RETURN_APPROVED: ["RETURNED"],
+  RETURNED: ["COMPLETED"],
+  COMPLETED: [],
+  CANCELLED: [],
+  PAYMENT_REVIEW: ["CONFIRMED", "CANCELLED"],
 };
 
 export const PAYMENT_TRANSITIONS: Record<PaymentStatus, PaymentStatus[]> = {

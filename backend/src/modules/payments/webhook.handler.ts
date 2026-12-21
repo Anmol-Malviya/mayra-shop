@@ -7,8 +7,11 @@ import { WebhookEventModel } from "./webhookEvent.model.js";
 import { verifyRazorpayWebhookSignature } from "./razorpay.verify.js";
 import { canApplyPaymentEvent, reconcileProviderPayment } from "./reconciliation.js";
 import { OrderModel, type IOrder } from "../orders/order.model.js";
+import { PaymentModel, type IPayment } from "./payment.model.js";
+import { RefundModel } from "./refund.model.js";
 import { InventoryReservationModel } from "../inventory/reservation.model.js";
 import { confirmReservationOnce, releaseReservationOnce } from "../inventory/reservation.service.js";
+import { enqueueNotification } from "../notifications/notification.service.js";
 import { sendError, sendSuccess } from "../../utils/response.js";
 
 const STALE_PROCESSING_MS = 5 * 60 * 1000;
@@ -44,6 +47,16 @@ export async function handleRazorpayWebhook(req: Request, res: Response): Promis
           order_id?: string;
           amount?: number;
           currency?: string;
+          status?: string;
+          method?: string;
+          error_description?: string;
+        };
+      };
+      refund?: {
+        entity?: {
+          id?: string;
+          payment_id?: string;
+          amount?: number;
           status?: string;
         };
       };
@@ -112,7 +125,7 @@ export async function handleRazorpayWebhook(req: Request, res: Response): Promis
       const order = await OrderModel.findOne({ razorpayOrderId: entity.order_id }).lean<IOrder | null>();
       if (order && canApplyPaymentEvent(order.paymentStatus, eventType)) {
         if (eventType === "payment.captured") {
-          if (order.orderStatus === "cancelled") {
+          if (order.orderStatus === "CANCELLED") {
             await WebhookEventModel.updateOne(
               { eventId: effectiveEventId },
               { $set: { status: "failed", errorMessage: "Order is cancelled" } },
@@ -160,18 +173,18 @@ export async function handleRazorpayWebhook(req: Request, res: Response): Promis
                 {
                   _id: order._id,
                   paymentStatus: { $nin: ["captured", "refunded", "partially_refunded", "disputed"] },
-                  orderStatus: { $ne: "cancelled" },
+                  orderStatus: { $ne: "CANCELLED" },
                 },
                 {
                   $set: {
                     paymentStatus: "captured",
-                    orderStatus: "confirmed",
+                    orderStatus: "CONFIRMED",
                     razorpayPaymentId: entity.id,
                   },
                   $push: {
                     statusHistory: {
                       from: order.orderStatus,
-                      to: "confirmed",
+                      to: "CONFIRMED",
                       reason: `Webhook ${eventType} (${effectiveEventId})`,
                       at: new Date(),
                     },
@@ -181,6 +194,29 @@ export async function handleRazorpayWebhook(req: Request, res: Response): Promis
               ).lean<IOrder | null>();
 
               if (updatedOrder) {
+                const capturedAmountMinor =
+                  updatedOrder.totalMinor ?? Math.round(updatedOrder.total * 100);
+                await PaymentModel.findOneAndUpdate(
+                  { providerOrderId: entity.order_id },
+                  {
+                    $set: {
+                      orderId: updatedOrder._id,
+                      userId: updatedOrder.userId ?? "unknown",
+                      provider: "razorpay",
+                      providerOrderId: entity.order_id,
+                      providerPaymentId: entity.id,
+                      amountMinor: capturedAmountMinor,
+                      currency: updatedOrder.currency || "INR",
+                      status: "captured",
+                      "verificationMeta.signatureVerified": true,
+                      "verificationMeta.reconciledAt": new Date(),
+                      ...(entity.method ? { "verificationMeta.method": entity.method } : {}),
+                    },
+                    $addToSet: { rawEventIds: effectiveEventId },
+                  },
+                  { upsert: true, new: true, session },
+                );
+
                 const activeReservations = await InventoryReservationModel.find({
                   orderId: updatedOrder._id,
                   status: "ACTIVE",
@@ -212,6 +248,29 @@ export async function handleRazorpayWebhook(req: Request, res: Response): Promis
               ).lean<IOrder | null>();
 
               if (updatedOrder) {
+                const failedAmountMinor =
+                  updatedOrder.totalMinor ?? Math.round(updatedOrder.total * 100);
+                await PaymentModel.findOneAndUpdate(
+                  { providerOrderId: entity.order_id },
+                  {
+                    $set: {
+                      orderId: updatedOrder._id,
+                      userId: updatedOrder.userId ?? "unknown",
+                      provider: "razorpay",
+                      providerOrderId: entity.order_id,
+                      providerPaymentId: entity.id,
+                      amountMinor: failedAmountMinor,
+                      currency: updatedOrder.currency || "INR",
+                      status: "failed",
+                      ...(entity.error_description
+                        ? { failureReason: entity.error_description.slice(0, 500) }
+                        : {}),
+                    },
+                    $addToSet: { rawEventIds: effectiveEventId },
+                  },
+                  { upsert: true, new: true, session },
+                );
+
                 const activeReservations = await InventoryReservationModel.find({
                   orderId: updatedOrder._id,
                   status: "ACTIVE",
@@ -226,6 +285,99 @@ export async function handleRazorpayWebhook(req: Request, res: Response): Promis
           });
         } finally {
           await session.endSession();
+        }
+
+        if (eventType === "payment.captured") {
+          await enqueueNotification({
+            userId: order.userId ?? "unknown",
+            type: "order_confirmed",
+            template: "order_confirmed",
+            dedupeKey: `order_confirmed:${String(order._id)}`,
+            payload: { orderId: String(order._id), orderNumber: order.orderNumber },
+          });
+        } else if (eventType === "payment.failed") {
+          await enqueueNotification({
+            userId: order.userId ?? "unknown",
+            type: "payment_failed",
+            template: "payment_failed",
+            dedupeKey: `payment_failed:${String(order._id)}:${effectiveEventId}`,
+            payload: { orderId: String(order._id), orderNumber: order.orderNumber },
+          });
+        }
+      }
+    } else if (eventType === "refund.processed" || eventType === "refund.failed") {
+      const refundEntity = payload.payload?.refund?.entity;
+      if (!refundEntity?.id || !refundEntity?.payment_id) {
+        await WebhookEventModel.updateOne(
+          { eventId: effectiveEventId },
+          { $set: { status: "failed", errorMessage: "Missing refund entity id or payment_id" } },
+        );
+        sendError(res, 400, "INCOMPLETE_WEBHOOK_PAYLOAD", "Webhook refund entity is missing required fields.");
+        return;
+      }
+
+      const payment = await PaymentModel.findOne({
+        providerPaymentId: refundEntity.payment_id,
+      }).lean<IPayment | null>();
+
+      if (payment && canApplyPaymentEvent(payment.status, eventType)) {
+        const targetStatus = eventType === "refund.processed" ? "processed" : "failed";
+        const updatedRefund = await RefundModel.findOneAndUpdate(
+          {
+            providerRefundId: refundEntity.id,
+            status: { $ne: "processed" },
+          },
+          {
+            $set: {
+              status: targetStatus,
+              ...(targetStatus === "processed" ? { processedAt: new Date() } : {}),
+            },
+          },
+          { new: true },
+        );
+
+        if (updatedRefund) {
+          const activeRefunds = await RefundModel.find({
+            paymentId: payment._id,
+            status: { $in: ["pending", "initiated", "processed"] },
+          })
+            .select("amountMinor")
+            .lean<Array<{ amountMinor: number }>>();
+          const totalRefunded = activeRefunds.reduce((sum, r) => sum + r.amountMinor, 0);
+          const nextPaymentStatus =
+            totalRefunded >= payment.amountMinor
+              ? "refunded"
+              : totalRefunded > 0
+                ? "partially_refunded"
+                : "captured";
+
+          await Promise.all([
+            PaymentModel.updateOne(
+              { _id: payment._id },
+              {
+                $set: { status: nextPaymentStatus },
+                $addToSet: { rawEventIds: effectiveEventId },
+              },
+            ),
+            OrderModel.updateOne(
+              { _id: payment.orderId },
+              { $set: { paymentStatus: nextPaymentStatus } },
+            ),
+          ]);
+
+          if (eventType === "refund.processed") {
+            await enqueueNotification({
+              userId: payment.userId,
+              type: "refund_processed",
+              template: "refund_processed",
+              dedupeKey: `refund_processed:${String(updatedRefund._id)}`,
+              payload: {
+                orderId: String(payment.orderId),
+                refundId: String(updatedRefund._id),
+                amountMinor: updatedRefund.amountMinor,
+              },
+            });
+          }
         }
       }
     }

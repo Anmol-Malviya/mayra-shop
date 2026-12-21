@@ -32,6 +32,8 @@ const reservationSchema = new Schema<IInventoryReservation>(
   { timestamps: true },
 );
 
-export const InventoryReservationModel =
-  mongoose.models.InventoryReservation ||
+reservationSchema.index({ status: 1, expiresAt: 1 });
+
+export const InventoryReservationModel: mongoose.Model<IInventoryReservation> =
+  (mongoose.models.InventoryReservation as mongoose.Model<IInventoryReservation>) ||
   mongoose.model<IInventoryReservation>("InventoryReservation", reservationSchema);

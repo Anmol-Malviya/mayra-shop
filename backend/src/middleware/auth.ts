@@ -2,12 +2,16 @@ import type { Request, Response, NextFunction } from "express";
 import { verifyToken } from "@clerk/backend";
 import { env } from "../config/env.js";
 import { ApiError } from "../utils/ApiError.js";
-import type { Permission, UserRole } from "./rbac.js";
+import { ROLE_PERMISSIONS, VALID_ROLES, type Permission, type UserRole } from "./rbac.js";
+import { AdminUserModel } from "../modules/users/adminUser.model.js";
+import { UserModel } from "../modules/users/user.model.js";
+import type { IRole } from "../modules/users/role.model.js";
 
 export interface AuthUser {
   userId: string;
   clerkId: string;
   role: UserRole;
+  roles: UserRole[];
   permissions: Permission[];
 }
 
@@ -31,22 +35,53 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     }
 
     const verified = await verifyToken(token, { secretKey: env.CLERK_SECRET_KEY });
-    const roleClaim = (verified.metadata as { role?: UserRole } | undefined)?.role ?? "customer";
-    const validRoles: UserRole[] = [
-      "guest",
-      "customer",
-      "support_manager",
-      "order_manager",
-      "product_manager",
-      "store_manager",
-      "super_admin",
-    ];
-    const role: UserRole = validRoles.includes(roleClaim) ? roleClaim : "customer";
+    const clerkUserId = verified.sub;
+
+    const [adminUser, user] = await Promise.all([
+      AdminUserModel.findOne({ clerkUserId }).populate<{ roleIds: IRole[] }>("roleIds").lean(),
+      UserModel.findOne({ clerkUserId }).lean(),
+    ]);
+
+    if (adminUser) {
+      if (adminUser.status !== "active") {
+        next(new ApiError(403, "ACCOUNT_INACTIVE", "Your admin account is suspended or deactivated."));
+        return;
+      }
+
+      const assignedRoles = (adminUser.roleIds ?? []).filter(
+        (r): r is IRole => typeof r === "object" && r !== null && VALID_ROLES.includes(r.name),
+      );
+
+      const roleNames = assignedRoles.map((r) => r.name);
+      const permissionSet = new Set<Permission>();
+      for (const r of assignedRoles) {
+        const defaults = ROLE_PERMISSIONS[r.name] ?? [];
+        for (const p of defaults) permissionSet.add(p);
+        for (const p of r.permissions ?? []) permissionSet.add(p);
+      }
+
+      const authUser: AuthUser = {
+        userId: String(user?._id ?? adminUser._id),
+        clerkId: clerkUserId,
+        role: roleNames[0] ?? "guest",
+        roles: roleNames,
+        permissions: [...permissionSet],
+      };
+      res.locals.authUser = authUser;
+      next();
+      return;
+    }
+
+    if (user && user.status !== "active") {
+      next(new ApiError(403, "ACCOUNT_INACTIVE", "Your account is suspended, deactivated, or deleted."));
+      return;
+    }
 
     const authUser: AuthUser = {
-      userId: verified.sub,
-      clerkId: verified.sub,
-      role,
+      userId: user ? String(user._id) : clerkUserId,
+      clerkId: clerkUserId,
+      role: "customer",
+      roles: ["customer"],
       permissions: [],
     };
     res.locals.authUser = authUser;

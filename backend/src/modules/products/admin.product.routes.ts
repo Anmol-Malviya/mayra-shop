@@ -3,11 +3,12 @@ import { Router } from "express";
 import { z } from "zod";
 import { ProductModel } from "./product.model.js";
 import { buildProductFilter, buildProductSort, productQuerySchema } from "./product.query.js";
-import { requireAuth } from "../../middleware/auth.js";
+import { requireAuth, type AuthUser } from "../../middleware/auth.js";
 import { requirePermission } from "../../middleware/rbac.js";
 import { validate } from "../../middleware/validate.js";
 import { sendSuccess } from "../../utils/response.js";
 import { ApiError } from "../../utils/ApiError.js";
+import { logAuditEvent } from "../audit/audit.service.js";
 
 export const adminProductRouter = Router();
 
@@ -76,7 +77,7 @@ const statusSchema = z.object({
 
 adminProductRouter.use(requireAuth);
 
-adminProductRouter.get("/", requirePermission("products.read"), async (req, res, next) => {
+adminProductRouter.get("/", requirePermission("business.products.read"), async (req, res, next) => {
   try {
     const parsed = productQuerySchema.safeParse(req.query);
     if (!parsed.success) {
@@ -107,7 +108,7 @@ adminProductRouter.get("/", requirePermission("products.read"), async (req, res,
   }
 });
 
-adminProductRouter.get("/:id", requirePermission("products.read"), async (req, res, next) => {
+adminProductRouter.get("/:id", requirePermission("business.products.read"), async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       throw new ApiError(400, "INVALID_PRODUCT_ID", "Invalid product ID.");
@@ -122,7 +123,7 @@ adminProductRouter.get("/:id", requirePermission("products.read"), async (req, r
 
 adminProductRouter.post(
   "/",
-  requirePermission("products.create"),
+  requirePermission("business.products.create"),
   validate(createProductSchema),
   async (req, res, next) => {
     try {
@@ -136,7 +137,7 @@ adminProductRouter.post(
   },
 );
 
-adminProductRouter.patch("/:id", requirePermission("products.update"), async (req, res, next) => {
+adminProductRouter.patch("/:id", requirePermission("business.products.update"), async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       throw new ApiError(400, "INVALID_PRODUCT_ID", "Invalid product ID.");
@@ -146,6 +147,17 @@ adminProductRouter.patch("/:id", requirePermission("products.update"), async (re
       runValidators: true,
     }).lean();
     if (!updated) throw new ApiError(404, "PRODUCT_NOT_FOUND", "Product not found.");
+
+    const authUser = res.locals.authUser as AuthUser;
+    await logAuditEvent({
+      actor: authUser.userId,
+      role: authUser.role,
+      action: "product.updated",
+      resource: `product:${req.params.id}`,
+      requestId: res.locals.requestId as string | undefined,
+      changes: { after: req.body as Record<string, unknown> },
+    });
+
     sendSuccess(res, updated);
   } catch (err) {
     next(err);
@@ -154,13 +166,16 @@ adminProductRouter.patch("/:id", requirePermission("products.update"), async (re
 
 adminProductRouter.patch(
   "/:id/status",
-  requirePermission("products.publish"),
+  requirePermission("business.products.publish"),
   validate(statusSchema),
   async (req, res, next) => {
     try {
       if (!mongoose.isValidObjectId(req.params.id)) {
         throw new ApiError(400, "INVALID_PRODUCT_ID", "Invalid product ID.");
       }
+      const existing = await ProductModel.findById(req.params.id).select("status").lean<{ status?: string } | null>();
+      if (!existing) throw new ApiError(404, "PRODUCT_NOT_FOUND", "Product not found.");
+
       const update: Record<string, unknown> = { status: req.body.status };
       if (req.body.status === "published") update.publishedAt = new Date();
       const updated = await ProductModel.findByIdAndUpdate(req.params.id, update, {
@@ -168,6 +183,27 @@ adminProductRouter.patch(
         runValidators: true,
       }).lean();
       if (!updated) throw new ApiError(404, "PRODUCT_NOT_FOUND", "Product not found.");
+
+      const authUser = res.locals.authUser as AuthUser;
+      const action =
+        req.body.status === "published"
+          ? "product.published"
+          : req.body.status === "archived"
+            ? "product.archived"
+            : "product.status.updated";
+
+      await logAuditEvent({
+        actor: authUser.userId,
+        role: authUser.role,
+        action,
+        resource: `product:${req.params.id}`,
+        requestId: res.locals.requestId as string | undefined,
+        changes: {
+          before: { status: existing.status },
+          after: { status: req.body.status },
+        },
+      });
+
       sendSuccess(res, updated);
     } catch (err) {
       next(err);
@@ -175,17 +211,34 @@ adminProductRouter.patch(
   },
 );
 
-adminProductRouter.delete("/:id", requirePermission("products.delete"), async (req, res, next) => {
+adminProductRouter.delete("/:id", requirePermission("business.products.delete"), async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       throw new ApiError(400, "INVALID_PRODUCT_ID", "Invalid product ID.");
     }
+    const existing = await ProductModel.findById(req.params.id).select("status").lean<{ status?: string } | null>();
+    if (!existing) throw new ApiError(404, "PRODUCT_NOT_FOUND", "Product not found.");
+
     const archived = await ProductModel.findByIdAndUpdate(
       req.params.id,
       { status: "archived" },
       { new: true },
     ).lean();
     if (!archived) throw new ApiError(404, "PRODUCT_NOT_FOUND", "Product not found.");
+
+    const authUser = res.locals.authUser as AuthUser;
+    await logAuditEvent({
+      actor: authUser.userId,
+      role: authUser.role,
+      action: "product.archived",
+      resource: `product:${req.params.id}`,
+      requestId: res.locals.requestId as string | undefined,
+      changes: {
+        before: { status: existing.status },
+        after: { status: "archived" },
+      },
+    });
+
     sendSuccess(res, archived);
   } catch (err) {
     next(err);

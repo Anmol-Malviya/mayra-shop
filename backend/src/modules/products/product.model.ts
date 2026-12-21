@@ -13,6 +13,7 @@ export interface IProductVariant {
   size: string;
   color: string;
   priceOverride?: number;
+  priceOverrideMinor?: number;
   stock: number;
   reservedQuantity: number;
   isActive: boolean;
@@ -30,7 +31,9 @@ export interface IProduct extends Document {
   collectionSlugs: string[];
   images: IProductImage[];
   basePrice: number;
+  basePriceMinor?: number;
   salePrice?: number;
+  salePriceMinor?: number;
   currency: string;
   variants: IProductVariant[];
   sizes: string[];
@@ -66,6 +69,11 @@ const variantSchema = new Schema<IProductVariant>(
     size: { type: String, required: true, trim: true },
     color: { type: String, required: true, trim: true },
     priceOverride: { type: Number, min: 0 },
+    priceOverrideMinor: {
+      type: Number,
+      min: 0,
+      validate: { validator: Number.isInteger, message: "priceOverrideMinor must be an integer (paise)" },
+    },
     stock: { type: Number, required: true, min: 0, default: 0 },
     reservedQuantity: { type: Number, required: true, min: 0, default: 0 },
     isActive: { type: Boolean, default: true },
@@ -97,7 +105,17 @@ const productSchema = new Schema<IProduct>(
     collectionSlugs: [{ type: String, lowercase: true, trim: true, index: true }],
     images: [imageSchema],
     basePrice: { type: Number, required: true, min: 0 },
+    basePriceMinor: {
+      type: Number,
+      min: 0,
+      validate: { validator: Number.isInteger, message: "basePriceMinor must be an integer (paise)" },
+    },
     salePrice: { type: Number, min: 0 },
+    salePriceMinor: {
+      type: Number,
+      min: 0,
+      validate: { validator: Number.isInteger, message: "salePriceMinor must be an integer (paise)" },
+    },
     currency: { type: String, default: "INR", uppercase: true },
     variants: [variantSchema],
     sizes: [{ type: String, trim: true }],

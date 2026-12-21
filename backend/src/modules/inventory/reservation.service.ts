@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { ProductModel, type IProduct } from "../products/product.model.js";
 import { InventoryReservationModel, type IInventoryReservation } from "./reservation.model.js";
 import { InventoryLedgerModel, type InventoryMovementType } from "./inventoryLedger.model.js";
+import { releaseCouponRedemptionForOrder } from "../coupons/couponRedemption.model.js";
 import { ApiError } from "../../utils/ApiError.js";
 
 export function assertInventoryInvariant(stock: number, reservedQuantity: number): boolean {
@@ -294,6 +295,10 @@ export async function releaseReservationOnce(
       reason: `${reason === "EXPIRED" ? "Expired" : "Released"} ${reservation.quantity} unit(s) for ${reservation.variantSku}`,
       session: txSession,
     });
+
+    if (reason === "EXPIRED" && reservation.orderId) {
+      await releaseCouponRedemptionForOrder(reservation.orderId, txSession);
+    }
 
     return true;
   });

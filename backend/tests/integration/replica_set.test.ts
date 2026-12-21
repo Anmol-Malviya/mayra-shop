@@ -75,22 +75,26 @@ describe.skipIf(!runIntegration)("MongoDB Replica-Set Integration Tests (Phase 5
   }
 
   beforeAll(async () => {
-    await mongoose.connect(process.env.MONGODB_URI!, { serverSelectionTimeoutMS: 8000 });
+    await mongoose.connect(process.env.MONGODB_URI!, { serverSelectionTimeoutMS: 15000 });
     await InventoryLedgerModel.syncIndexes();
     await InventoryReservationModel.syncIndexes();
-  });
+  }, 30000);
 
   afterAll(async () => {
-    if (createdOrderIds.length > 0) {
-      await OrderModel.deleteMany({ _id: { $in: createdOrderIds } });
+    if (mongoose.connection.readyState === 1) {
+      if (createdOrderIds.length > 0) {
+        await OrderModel.deleteMany({ _id: { $in: createdOrderIds } });
+      }
+      if (createdProductIds.length > 0) {
+        await InventoryLedgerModel.deleteMany({ productId: { $in: createdProductIds } });
+        await InventoryReservationModel.deleteMany({ productId: { $in: createdProductIds } });
+        await ProductModel.deleteMany({ _id: { $in: createdProductIds } });
+      }
     }
-    if (createdProductIds.length > 0) {
-      await InventoryLedgerModel.deleteMany({ productId: { $in: createdProductIds } });
-      await InventoryReservationModel.deleteMany({ productId: { $in: createdProductIds } });
-      await ProductModel.deleteMany({ _id: { $in: createdProductIds } });
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.disconnect();
     }
-    await mongoose.disconnect();
-  });
+  }, 30000);
 
   it("prevents overselling under concurrent reservation on a variant with 1 available unit", async () => {
     const { productId, skuActive } = await createVariantProduct({ stock: 1 });
@@ -290,9 +294,9 @@ describe.skipIf(!runIntegration)("MongoDB Replica-Set Integration Tests (Phase 5
         total: 2798.88,
         currency: "INR",
         paymentMethod: "razorpay",
-        orderStatus: "pending",
+        orderStatus: "PENDING_PAYMENT",
         paymentStatus: "pending",
-        statusHistory: [{ from: "none", to: "pending", actorId: "it-user-1", reason: "IT order", at: new Date() }],
+        statusHistory: [{ from: "NONE", to: "PENDING_PAYMENT", actorId: "it-user-1", reason: "IT order", at: new Date() }],
       },
     ]);
     createdOrderIds.push(String(order._id));
@@ -304,8 +308,8 @@ describe.skipIf(!runIntegration)("MongoDB Replica-Set Integration Tests (Phase 5
       await expect(
         cancelRbSession.withTransaction(async () => {
           await OrderModel.updateOne(
-            { _id: order._id, orderStatus: "pending" },
-            { $set: { orderStatus: "cancelled" } },
+            { _id: order._id, orderStatus: "PENDING_PAYMENT" },
+            { $set: { orderStatus: "CANCELLED" } },
             { session: cancelRbSession },
           );
           await releaseReservationOnce(String(rOrd._id), "RELEASED", cancelRbSession, "it-user-1");
@@ -316,7 +320,7 @@ describe.skipIf(!runIntegration)("MongoDB Replica-Set Integration Tests (Phase 5
       await cancelRbSession.endSession();
     }
 
-    expect((await OrderModel.findById(order._id).lean())?.orderStatus).toBe("pending");
+    expect((await OrderModel.findById(order._id).lean())?.orderStatus).toBe("PENDING_PAYMENT");
     expect((await InventoryReservationModel.findById(rOrd._id).lean())?.status).toBe("ACTIVE");
 
     // Concurrent confirm (payment) vs release (cancellation): exactly one wins
