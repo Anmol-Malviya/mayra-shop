@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import type { ShowroomModel } from "@/data/showroomModels";
 
 interface ShowroomRunwayProps {
@@ -458,16 +458,17 @@ export function ShowroomRunway({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [dimmed, isFocused, stepBy]);
 
-  // Wheel / trackpad stepping (cleanly throttled)
+  // Horizontal wheel / trackpad gesture steps runway without blocking vertical page scroll
   const handleWheel = useCallback(
     (e: React.WheelEvent<HTMLElement>) => {
       if (dimmed || isFocused) return;
+      // Preserve natural vertical page scrolling down to storefront sections below the hero
+      if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
       const now = performance.now();
       if (now - wheelLockRef.current < 480) return;
-      const primary = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (Math.abs(primary) < 20) return;
+      if (Math.abs(e.deltaX) < 20) return;
       wheelLockRef.current = now;
-      stepBy(primary > 0 ? 1 : -1);
+      stepBy(e.deltaX > 0 ? 1 : -1);
     },
     [dimmed, isFocused, stepBy],
   );
@@ -740,67 +741,12 @@ export function ShowroomRunway({
         </div>
       )}
 
-      {/* Minimal Bottom Runway Scrubber (matches reference video hairline pagination bar) */}
+      {/* Subtle interaction hint aligned right */}
       <div
-        className={`pointer-events-auto absolute inset-x-0 bottom-[2svh] z-30 flex items-center justify-between gap-3 px-[5vw] transition-opacity duration-500 ${
-          dimmed ? "pointer-events-none opacity-0" : "opacity-100"
+        className={`pointer-events-none absolute inset-x-0 bottom-[2svh] z-30 flex items-center justify-end px-[5vw] transition-opacity duration-500 ${
+          dimmed ? "opacity-0" : "opacity-100"
         }`}
       >
-        <div className="flex items-center gap-2 rounded-full border border-slate-900/10 bg-white/75 px-2.5 py-1.5 shadow-[0_4px_18px_rgba(0,0,0,0.05)] backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => stepBy(-1)}
-            aria-label="Previous look"
-            className="flex h-6 w-6 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-900/5 hover:text-mayra-orange"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-          </button>
-
-          <div className="flex items-center gap-1">
-            {models.map((model, idx) => {
-              const isCurrent = idx === activeIndex;
-              const num = String(idx + 1).padStart(2, "0");
-              return (
-                <button
-                  key={model.id}
-                  type="button"
-                  onClick={() => {
-                    if (isCurrent) {
-                      setIsFocused((f) => !f);
-                    } else {
-                      if (isFocused) setIsFocused(false);
-                      animateToIndex(idx);
-                    }
-                  }}
-                  aria-label={`Look ${num}: ${model.outfitName}`}
-                  aria-current={isCurrent ? "true" : undefined}
-                  className={`flex items-center gap-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium transition-all duration-300 ${
-                    isCurrent
-                      ? "bg-mayra-orange/10 text-mayra-orange"
-                      : "text-slate-400 hover:text-slate-700"
-                  }`}
-                >
-                  <span className="tabular-nums">{num}</span>
-                  {isCurrent && (
-                    <span className="hidden max-w-[160px] truncate pr-1 font-semibold text-slate-900 sm:inline">
-                      {model.outfitName}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => stepBy(1)}
-            aria-label="Next look"
-            className="flex h-6 w-6 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-900/5 hover:text-mayra-orange"
-          >
-            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-          </button>
-        </div>
-
         <p className="hidden text-[10px] font-medium uppercase tracking-[0.2em] text-slate-500/80 md:block">
           {isFocused ? "Tap × or Esc to return" : "Drag, scroll or click look"}
         </p>

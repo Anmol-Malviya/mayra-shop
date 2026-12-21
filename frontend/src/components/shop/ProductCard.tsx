@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/types";
 
@@ -12,29 +13,50 @@ export function ProductCard({ product }: ProductCardProps) {
   const discountPercent = hasDiscount
     ? Math.round(((product.basePrice - product.salePrice!) / product.basePrice) * 100)
     : 0;
-  const primaryImage = product.images?.find((img) => img.isPrimary) ?? product.images?.[0];
+
+  const sortedImages = [...(product.images ?? [])].sort(
+    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0),
+  );
+  const primaryImage = sortedImages.find((img) => img.isPrimary) ?? sortedImages[0];
+  const alternateImage = sortedImages.find((img) => img.url !== primaryImage?.url);
   const inStock = product.stock > 0;
 
   return (
     <Link
       href={`/shop/${product.slug}`}
-      className="group flex flex-col overflow-hidden rounded-xl border border-slate-200/70 bg-white transition hover:border-mayra-orange/40 hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)]"
+      className="group flex flex-col overflow-hidden rounded-xl border border-slate-200/70 bg-white transition duration-300 hover:-translate-y-0.5 hover:border-mayra-orange/40 hover:shadow-[0_12px_30px_rgb(0,0,0,0.06)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-slate-50">
         {primaryImage ? (
-          <img
-            src={primaryImage.url}
-            alt={primaryImage.alt || product.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-          />
+          <>
+            <Image
+              src={primaryImage.url}
+              alt={primaryImage.alt || product.name}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className={`object-cover object-top transition duration-500 ease-out ${
+                alternateImage
+                  ? "group-hover:scale-105 group-hover:opacity-0"
+                  : "group-hover:scale-105"
+              }`}
+            />
+            {alternateImage && (
+              <Image
+                src={alternateImage.url}
+                alt={alternateImage.alt || product.name}
+                fill
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                className="object-cover object-top opacity-0 transition duration-500 ease-out group-hover:scale-105 group-hover:opacity-100"
+              />
+            )}
+          </>
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-mayra-orange-soft/50 text-xs font-medium tracking-widest text-mayra-orange">
             MAYRA
           </div>
         )}
 
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+        <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap gap-1.5">
           {product.isNewArrival && (
             <span className="rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-900">
               New
@@ -57,11 +79,11 @@ export function ProductCard({ product }: ProductCardProps) {
         <p className="text-[11px] font-medium uppercase tracking-wider text-mayra-orange">
           {product.categorySlug}
         </p>
-        <h3 className="mt-1 line-clamp-1 text-sm font-semibold text-slate-900 group-hover:text-mayra-orange">
+        <h3 className="mt-1 line-clamp-1 text-sm font-semibold text-slate-900 transition group-hover:text-mayra-orange">
           {product.name}
         </h3>
 
-        <div className="mt-auto flex items-center justify-between pt-3">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
           <div className="flex items-baseline gap-2">
             <span className="text-sm font-semibold text-slate-900">
               {product.currency} {effectivePrice.toLocaleString("en-IN")}
@@ -72,7 +94,7 @@ export function ProductCard({ product }: ProductCardProps) {
               </span>
             )}
           </div>
-          <span className={`text-[11px] font-medium ${inStock ? "text-emerald-700" : "text-slate-400"}`}>
+          <span className={`shrink-0 text-[11px] font-medium ${inStock ? "text-emerald-700" : "text-slate-400"}`}>
             {inStock ? "In Stock" : "Out of Stock"}
           </span>
         </div>
