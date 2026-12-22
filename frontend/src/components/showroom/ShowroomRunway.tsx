@@ -754,6 +754,26 @@ export function ShowroomRunway({
         </div>
       </div>
 
+      {/* Mobile Top Header (utilizes space between navbar and model) */}
+      {isFocused && !dimmed && activeModel && (
+        <div className="pointer-events-auto absolute left-3 right-16 top-4 z-40 sm:hidden">
+          <button
+            type="button"
+            onClick={exitSpotlight}
+            className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-700 shadow-sm backdrop-blur-sm transition hover:text-mayra-orange"
+          >
+            <span aria-hidden="true">←</span>
+            <span>Men&apos;s Ethnic Showroom</span>
+          </button>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#141414]">
+            Explore This Look
+          </p>
+          <p className="mt-0.5 truncate text-[11px] text-stone-500">
+            {activeModel.outfitName} · {activeModel.categoryLabel}
+          </p>
+        </div>
+      )}
+
       {/* Hero Left (Desktop/Tablet) & Bottom Strip (Mobile): What the Selected Model Is Wearing */}
       {isFocused && !dimmed && activeModel && (
         <div
@@ -763,17 +783,17 @@ export function ShowroomRunway({
           <button
             type="button"
             onClick={exitSpotlight}
-            className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-700 shadow-sm backdrop-blur-sm transition hover:text-mayra-orange sm:mb-3 sm:bg-transparent sm:p-0 sm:shadow-none"
+            className="mb-3 hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-700 transition hover:text-mayra-orange sm:inline-flex"
           >
             <span aria-hidden="true">←</span>
             <span>Men&apos;s Ethnic Showroom</span>
           </button>
 
-          <div className="flex items-baseline justify-between gap-2 sm:block">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#141414] sm:text-sm">
+          <div className="hidden sm:block">
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#141414]">
               Explore This Look
             </p>
-            <p className="truncate text-[10px] text-stone-500 sm:mt-0.5 sm:text-[11px]">
+            <p className="mt-0.5 truncate text-[11px] text-stone-500">
               {activeModel.outfitName} · {activeModel.categoryLabel}
             </p>
           </div>
