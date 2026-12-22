@@ -12,6 +12,9 @@ interface ShowroomRunwayProps {
   className?: string;
   /** When true, hides the runway lineup smoothly so the Traditional Wear edit is unobstructed */
   dimmed?: boolean;
+  selectedCategory?: { slug: string; label: string } | null;
+  categoryOverview?: { totalProducts: number; colors: string[]; fabrics: string[] } | null;
+  onCategorySelect?: (category: { slug: string; label: string } | null) => void;
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -50,17 +53,22 @@ export function ShowroomRunway({
   children,
   className = "",
   dimmed = false,
+  selectedCategory,
+  categoryOverview,
+  onCategorySelect,
 }: ShowroomRunwayProps) {
   const total = models.length;
   const [activeIndex, setActiveIndex] = useState(0);
   const [isFocused, setIsFocused] = useState(false);
   const [activeHotspotId, setActiveHotspotId] = useState<string | null>(null);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
 
   const sectionRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const sharpRefs = useRef<(HTMLImageElement | null)[]>([]);
   const blurRefs = useRef<(HTMLImageElement | null)[]>([]);
   const shadowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const leftPanelRef = useRef<HTMLDivElement>(null);
 
   // Continuous animation state (zero React re-renders per frame)
   const animStateRef = useRef({
@@ -111,6 +119,15 @@ export function ShowroomRunway({
     isFocusedRef.current = isFocused;
   }, [dimmed, isFocused]);
 
+  useEffect(() => {
+    if (selectedCategory === null && isFocused) {
+      setIsFocused(false);
+      setActiveHotspotId(null);
+      setSelectedProductId(null);
+      resumeAtRef.current = performance.now() + 750;
+    }
+  }, [isFocused, selectedCategory]);
+
   /** Core pure-GPU frame renderer — writes only transform & opacity */
   const renderFrame = useCallback(() => {
     const state = animStateRef.current;
@@ -155,13 +172,16 @@ export function ShowroomRunway({
         baseOpacity = 1 - smoothstep(1.3, 2.95, absD);
       }
 
-      // Focus spotlight blend: active model gently elevates, flanks glide outward & dissolve
+      // Focus spotlight blend: active model glides to horizontal center & elevates, flanks glide outward & dissolve
       const isCenterNear = absD < 0.5;
+      const isDesktop = width >= 1024;
       const pushOut = isMobile ? width * 0.72 : isTablet ? width * 0.52 : width * 0.42;
-      const focusShiftX = dir * focusMix * (pushOut * smoothstep(0.15, 0.9, absD));
+      // On desktop (lg:left-[60%]), subtract 10% viewport width during focus to center inside Mughal arch
+      const centerArchShiftX = isDesktop && isCenterNear ? -focusMix * (width * 0.1) : 0;
+      const focusShiftX = dir * focusMix * (pushOut * smoothstep(0.15, 0.9, absD)) + centerArchShiftX;
       const focusShiftY = -focusMix * (isCenterNear ? (isMobile ? 6 : 10) : 22);
       const focusScaleBoost = isCenterNear
-        ? 1 + focusMix * (isMobile ? 0.04 : 0.055)
+        ? 1 + focusMix * (isMobile ? 0.05 : 0.08)
         : 1 - focusMix * 0.14;
       const focusFade = isCenterNear
         ? 1
@@ -266,23 +286,37 @@ export function ShowroomRunway({
     [animateToIndex, isFocused, total],
   );
 
+  const exitSpotlight = useCallback(() => {
+    setIsFocused(false);
+    setActiveHotspotId(null);
+    setSelectedProductId(null);
+    onCategorySelect?.(null);
+    resumeAtRef.current = performance.now() + 750;
+  }, [onCategorySelect]);
+
   const handleModelClick = useCallback(
     (idx: number) => {
-      if (dragRef.current.moved) return;
-      if (idx === activeIndex) {
-        if (!dimmed) {
-          setActiveHotspotId(null);
-          setIsFocused((f) => !f);
-        }
+      if (dragRef.current.moved || dimmed) return;
+      const clickedModel = models[idx];
+      if (idx === activeIndex && isFocused) {
+        exitSpotlight();
         return;
       }
-      if (isFocused) setIsFocused(false);
-      animateToIndex(idx);
+      setActiveHotspotId(null);
+      setSelectedProductId(clickedModel?.relatedItems?.[0]?.id ?? null);
+      setIsFocused(true);
+      if (clickedModel) {
+        onCategorySelect?.({
+          slug: clickedModel.categorySlug,
+          label: clickedModel.categoryLabel,
+        });
+      }
+      animateToIndex(idx, 0.85);
     },
-    [activeIndex, animateToIndex, dimmed, isFocused],
+    [activeIndex, animateToIndex, dimmed, exitSpotlight, isFocused, models, onCategorySelect],
   );
 
-  // Sync focus spotlight tween (smooth & reversible mid-flight)
+  // Sync focus spotlight tween (smooth & reversible mid-flight: 750–850ms)
   useEffect(() => {
     const state = animStateRef.current;
     focusTweenRef.current?.kill();
@@ -294,11 +328,37 @@ export function ShowroomRunway({
     }
     focusTweenRef.current = gsap.to(state, {
       focusMix: target,
-      duration: target === 1 ? 0.58 : 0.48,
-      ease: target === 1 ? "power3.out" : "power2.inOut",
+      duration: target === 1 ? 0.85 : 0.75,
+      ease: "power3.inOut",
       onUpdate: renderFrame,
     });
   }, [dimmed, isFocused, renderFrame]);
+
+  // Staggered entrance for top-left related clothing panel & right outfit panel
+  useEffect(() => {
+    if (!isFocused || dimmed) return;
+    if (reducedMotionRef.current) return;
+
+    const ctx = gsap.context(() => {
+      if (leftPanelRef.current) {
+        const cards = leftPanelRef.current.querySelectorAll("[data-look-card]");
+        gsap.fromTo(
+          leftPanelRef.current,
+          { opacity: 0, x: -16 },
+          { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" },
+        );
+        if (cards.length > 0) {
+          gsap.fromTo(
+            cards,
+            { opacity: 0, y: 12 },
+            { opacity: 1, y: 0, duration: 0.45, stagger: 0.095, delay: 0.12, ease: "power3.out" },
+          );
+        }
+      }
+    });
+
+    return () => ctx.revert();
+  }, [activeIndex, dimmed, isFocused]);
 
   // Sync dimmed state when toggling Traditional Wear edit
   useEffect(() => {
@@ -446,8 +506,7 @@ export function ShowroomRunway({
     const onKeyDown = (e: KeyboardEvent) => {
       if (dimmed) return;
       if (e.key === "Escape" && isFocused) {
-        setIsFocused(false);
-        setActiveHotspotId(null);
+        exitSpotlight();
       } else if (e.key === "ArrowRight" && !isFocused) {
         stepBy(1);
       } else if (e.key === "ArrowLeft" && !isFocused) {
@@ -456,7 +515,7 @@ export function ShowroomRunway({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [dimmed, isFocused, stepBy]);
+  }, [dimmed, exitSpotlight, isFocused, stepBy]);
 
   // Horizontal wheel / trackpad gesture steps runway without blocking vertical page scroll
   const handleWheel = useCallback(
@@ -695,49 +754,118 @@ export function ShowroomRunway({
         </div>
       </div>
 
+      {/* Hero Left (Desktop/Tablet) & Bottom Strip (Mobile): What the Selected Model Is Wearing */}
+      {isFocused && !dimmed && activeModel && (
+        <div
+          ref={leftPanelRef}
+          className="pointer-events-auto absolute inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:bottom-auto sm:left-[4vw] sm:top-[6.5svh] sm:w-[clamp(250px,24vw,320px)]"
+        >
+          <button
+            type="button"
+            onClick={exitSpotlight}
+            className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-700 shadow-sm backdrop-blur-sm transition hover:text-mayra-orange sm:mb-3 sm:bg-transparent sm:p-0 sm:shadow-none"
+          >
+            <span aria-hidden="true">←</span>
+            <span>Men&apos;s Ethnic Showroom</span>
+          </button>
+
+          <div className="flex items-baseline justify-between gap-2 sm:block">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#141414] sm:text-sm">
+              Explore This Look
+            </p>
+            <p className="truncate text-[10px] text-stone-500 sm:mt-0.5 sm:text-[11px]">
+              {activeModel.outfitName} · {activeModel.categoryLabel}
+            </p>
+          </div>
+
+          <div className="mt-2 flex gap-2 overflow-x-auto pb-1 sm:mt-3 sm:block sm:max-h-[68svh] sm:space-y-2.5 sm:overflow-y-auto sm:overflow-x-visible sm:pr-1">
+            {activeModel.relatedItems.map((item) => {
+              const selected = selectedProductId === item.id;
+              return (
+                <div
+                  key={item.id}
+                  data-look-card
+                  onClick={() => setSelectedProductId(item.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedProductId(item.id);
+                    }
+                  }}
+                  className={`group flex w-[220px] shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border bg-white/95 p-2 shadow-[0_6px_20px_rgba(0,0,0,0.05)] backdrop-blur-md transition duration-200 sm:w-full sm:gap-3 sm:p-2.5 ${
+                    selected
+                      ? "border-mayra-orange ring-1 ring-mayra-orange/30"
+                      : "border-[#EAE1D8] hover:border-mayra-orange/50"
+                  }`}
+                >
+                  <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg border border-[#EFE8E0] bg-[#FAF6F1] sm:h-14 sm:w-12">
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-[#141414]">
+                      {item.name}
+                    </p>
+                    <p className="text-[10px] text-stone-400">{item.pieceType}</p>
+                    {item.price && (
+                      <p className="mt-0.5 text-xs font-semibold text-[#141414]">{item.price}</p>
+                    )}
+                  </div>
+                  <Link
+                    href={item.href}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={`View ${item.name}`}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FFF3EB] text-mayra-orange transition group-hover:bg-mayra-orange group-hover:text-white"
+                  >
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Spotlight Close Control (matches reference video circular X button) */}
       {isFocused && !dimmed && (
         <button
           type="button"
-          onClick={() => {
-            setIsFocused(false);
-            setActiveHotspotId(null);
-          }}
-          aria-label="Close outfit spotlight"
-          className="pointer-events-auto absolute right-5 top-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/90 bg-white/90 text-slate-800 shadow-[0_6px_20px_rgba(0,0,0,0.08)] backdrop-blur-sm transition hover:border-mayra-orange/50 hover:text-mayra-orange sm:right-8 sm:top-7"
+          onClick={exitSpotlight}
+          aria-label="Close category view"
+          className="pointer-events-auto absolute right-4 top-3 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-slate-800 shadow-[0_6px_20px_rgba(0,0,0,0.08)] backdrop-blur-sm transition hover:border-mayra-orange/50 hover:text-mayra-orange sm:right-8 sm:top-7"
           style={{ animation: "cardPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both" }}
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
       )}
 
-      {/* Compact translucent outfit info card in Focus Spotlight mode (preserves Mughal arch & ivory design) */}
-      {isFocused && !dimmed && activeModel && (
-        <div
-          className="pointer-events-auto absolute bottom-16 left-4 right-4 z-40 mx-auto max-w-xs rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-[0_12px_36px_rgba(0,0,0,0.08)] backdrop-blur-md sm:bottom-16 sm:left-auto sm:right-8 sm:mx-0"
-          style={{ animation: "textRise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both" }}
-        >
+      {/* Category Hero Right: Live Catalogue Overview */}
+      {isFocused && !dimmed && activeModel && categoryOverview && (
+        <div className="pointer-events-auto absolute bottom-10 right-4 z-40 hidden w-64 rounded-2xl border border-[#EAE1D8] bg-white/95 p-4 shadow-[0_12px_36px_rgba(0,0,0,0.08)] backdrop-blur-md md:block sm:bottom-14 sm:right-8">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-mayra-orange">
-            Look {formattedIndex} · {activeModel.categoryLabel}
+            Category Overview
           </p>
-          <h2 className="mt-1 text-base font-semibold tracking-tight text-slate-900">
-            {activeModel.outfitName}
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            {activeModel.description}
+          <p className="mt-1 text-lg font-semibold text-[#141414]">
+            {categoryOverview.totalProducts}{" "}
+            {categoryOverview.totalProducts === 1 ? "Product" : "Products"}
           </p>
-          <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-2.5">
-            <span className="text-[10px] uppercase tracking-[0.16em] text-slate-400">
-              Tap pins to inspect
-            </span>
-            <Link
-              href={`/shop?category=${encodeURIComponent(activeModel.categorySlug)}`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-mayra-orange transition hover:opacity-80"
-            >
-              Explore
-              <ArrowRight className="h-3 w-3" strokeWidth={2} />
-            </Link>
-          </div>
+          {categoryOverview.colors.length > 0 && (
+            <p className="mt-2 text-xs text-stone-600">
+              <span className="font-semibold text-[#141414]">Colours:</span>{" "}
+              {categoryOverview.colors.join(", ")}
+            </p>
+          )}
+          {categoryOverview.fabrics.length > 0 && (
+            <p className="mt-1 text-xs text-stone-600">
+              <span className="font-semibold text-[#141414]">Fabrics:</span>{" "}
+              {categoryOverview.fabrics.join(", ")}
+            </p>
+          )}
         </div>
       )}
 

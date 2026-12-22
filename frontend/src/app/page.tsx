@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { HomeNavbar } from "@/components/showroom/HomeNavbar";
-import { HeroExperience } from "@/components/showroom/HeroExperience";
-import { HomeCategories } from "@/components/home/HomeCategories";
+import { HomeInteractiveShowroom } from "@/components/home/HomeInteractiveShowroom";
 import { HomeCollections } from "@/components/home/HomeCollections";
 import { HomeProductSection } from "@/components/home/HomeProductSection";
 import { HomePromotions } from "@/components/home/HomePromotions";
@@ -94,11 +93,8 @@ export default async function HomePage() {
       {/* Section 1 — Preserved Orange Morphing Header / Navigation */}
       <HomeNavbar />
 
-      {/* Section 2 — Preserved Hero & Continuous Runway Showroom */}
-      <HeroExperience />
-
-      {/* Section 3 — Featured Categories */}
-      <HomeCategories categories={categories} />
+      {/* Section 2 & 3 — Interactive Runway Hero + Dynamic Category Catalogue / Featured Categories */}
+      <HomeInteractiveShowroom categories={categories} initialProducts={popularProducts} />
 
       {/* Section 4 — Featured Collections */}
       <HomeCollections collections={collections} />

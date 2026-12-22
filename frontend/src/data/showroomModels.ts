@@ -8,6 +8,15 @@ export interface ShowroomHotspot {
   y: number;
 }
 
+export interface ShowroomGarmentItem {
+  id: string;
+  name: string;
+  pieceType: string;
+  price?: string;
+  image: string;
+  href: string;
+}
+
 export interface ShowroomModel {
   id: string;
   name: string;
@@ -18,16 +27,13 @@ export interface ShowroomModel {
   description: string;
   productId?: string;
   hotspots: ShowroomHotspot[];
+  relatedItems: ShowroomGarmentItem[];
 }
 
 /**
  * Centralized runway configuration for the supplied transparent PNG models.
  * Ordered so adjacent looks alternate light, dark, and rich tones for contrast
  * against the warm ivory Mughal arch background.
- *
- * NOTE: 7 transparent PNG model files were supplied in the source asset batch.
- * An 8th entry can be appended here when the missing PNG file is provided.
- * Product IDs and prices are intentionally omitted until linked to live DB records.
  */
 export const SHOWROOM_MODELS: ShowroomModel[] = [
   {
@@ -55,6 +61,29 @@ export const SHOWROOM_MODELS: ShowroomModel[] = [
         detail: "Matched slim-fit formal silhouette",
         x: 47,
         y: 66,
+      },
+    ],
+    relatedItems: [
+      {
+        id: "look-01-item-1",
+        name: "Maroon Gold-Crest Bandhgala Jacket",
+        pieceType: "Bandhgala Coat",
+        image: "/models/maroon-bandhgala.png",
+        href: "/shop?category=indo-western",
+      },
+      {
+        id: "look-01-item-2",
+        name: "Tailored Maroon Trousers",
+        pieceType: "Formal Trouser",
+        image: "/models/maroon-bandhgala.png",
+        href: "/shop?category=indo-western",
+      },
+      {
+        id: "look-01-item-3",
+        name: "Classic Brown Tassel Loafers",
+        pieceType: "Footwear",
+        image: "/models/maroon-bandhgala.png",
+        href: "/shop?category=indo-western",
       },
     ],
   },
@@ -85,6 +114,36 @@ export const SHOWROOM_MODELS: ShowroomModel[] = [
         y: 68,
       },
     ],
+    relatedItems: [
+      {
+        id: "look-02-item-1",
+        name: "Crimson Rose Embroidered Bandi",
+        pieceType: "Nehru Jacket",
+        image: "/models/crimson-rose-bandi.png",
+        href: "/shop?category=nehru-jackets",
+      },
+      {
+        id: "look-02-item-2",
+        name: "Ivory Straight-Cut Kurta",
+        pieceType: "Kurta",
+        image: "/models/crimson-rose-bandi.png",
+        href: "/shop?category=kurtas",
+      },
+      {
+        id: "look-02-item-3",
+        name: "Ivory Tailored Pajama",
+        pieceType: "Bottom Wear",
+        image: "/models/crimson-rose-bandi.png",
+        href: "/shop?category=kurtas",
+      },
+      {
+        id: "look-02-item-4",
+        name: "Tan Leather Loafers",
+        pieceType: "Footwear",
+        image: "/models/crimson-rose-bandi.png",
+        href: "/shop?category=nehru-jackets",
+      },
+    ],
   },
   {
     id: "look-03",
@@ -111,6 +170,29 @@ export const SHOWROOM_MODELS: ShowroomModel[] = [
         detail: "Crisp straight-leg formal finish",
         x: 46,
         y: 67,
+      },
+    ],
+    relatedItems: [
+      {
+        id: "look-03-item-1",
+        name: "Noir Floral Embroidered Jacket",
+        pieceType: "Evening Jacket",
+        image: "/models/noir-floral-jacket.png",
+        href: "/shop?category=indo-western",
+      },
+      {
+        id: "look-03-item-2",
+        name: "Tailored Black Trousers",
+        pieceType: "Formal Trouser",
+        image: "/models/noir-floral-jacket.png",
+        href: "/shop?category=indo-western",
+      },
+      {
+        id: "look-03-item-3",
+        name: "Black Leather Loafers",
+        pieceType: "Footwear",
+        image: "/models/noir-floral-jacket.png",
+        href: "/shop?category=indo-western",
       },
     ],
   },
@@ -141,6 +223,36 @@ export const SHOWROOM_MODELS: ShowroomModel[] = [
         y: 67,
       },
     ],
+    relatedItems: [
+      {
+        id: "look-04-item-1",
+        name: "Pastel Floral Ivory Bandi",
+        pieceType: "Nehru Jacket",
+        image: "/models/ivory-floral-bandi.png",
+        href: "/shop?category=nehru-jackets",
+      },
+      {
+        id: "look-04-item-2",
+        name: "Beige Cotton-Silk Kurta",
+        pieceType: "Kurta",
+        image: "/models/ivory-floral-bandi.png",
+        href: "/shop?category=kurtas",
+      },
+      {
+        id: "look-04-item-3",
+        name: "Beige Straight Pajama",
+        pieceType: "Bottom Wear",
+        image: "/models/ivory-floral-bandi.png",
+        href: "/shop?category=kurtas",
+      },
+      {
+        id: "look-04-item-4",
+        name: "Tan Suede Loafers",
+        pieceType: "Footwear",
+        image: "/models/ivory-floral-bandi.png",
+        href: "/shop?category=nehru-jackets",
+      },
+    ],
   },
   {
     id: "look-05",
@@ -167,6 +279,29 @@ export const SHOWROOM_MODELS: ShowroomModel[] = [
         detail: "Balanced neutral contrast bottom",
         x: 48,
         y: 66,
+      },
+    ],
+    relatedItems: [
+      {
+        id: "look-05-item-1",
+        name: "Crimson Paisley Brocade Jacket",
+        pieceType: "Brocade Jacket",
+        image: "/models/maroon-paisley-jacket.png",
+        href: "/shop?category=indo-western",
+      },
+      {
+        id: "look-05-item-2",
+        name: "Ivory Tailored Trousers",
+        pieceType: "Formal Trouser",
+        image: "/models/maroon-paisley-jacket.png",
+        href: "/shop?category=indo-western",
+      },
+      {
+        id: "look-05-item-3",
+        name: "Brown Leather Loafers",
+        pieceType: "Footwear",
+        image: "/models/maroon-paisley-jacket.png",
+        href: "/shop?category=indo-western",
       },
     ],
   },
@@ -197,6 +332,30 @@ export const SHOWROOM_MODELS: ShowroomModel[] = [
         y: 67,
       },
     ],
+    relatedItems: [
+      {
+        id: "look-06-item-1",
+        name: "Ivory Royal Crest Sherwani",
+        pieceType: "Bandhgala / Sherwani",
+        price: "₹12,999",
+        image: "/models/ivory-bandhgala.png",
+        href: "/shop/ivory-royal-crest-sherwani",
+      },
+      {
+        id: "look-06-item-2",
+        name: "Tailored Ivory Trousers",
+        pieceType: "Formal Trouser",
+        image: "/models/ivory-bandhgala.png",
+        href: "/shop?category=sherwanis",
+      },
+      {
+        id: "look-06-item-3",
+        name: "Classic Brown Tassel Loafers",
+        pieceType: "Footwear",
+        image: "/models/ivory-bandhgala.png",
+        href: "/shop?category=sherwanis",
+      },
+    ],
   },
   {
     id: "look-07",
@@ -223,6 +382,43 @@ export const SHOWROOM_MODELS: ShowroomModel[] = [
         detail: "Ornate gold detailing along lower silhouette",
         x: 51,
         y: 55,
+      },
+    ],
+    relatedItems: [
+      {
+        id: "look-07-item-1",
+        name: "Obsidian Gold-Border Sherwani Coat",
+        pieceType: "Open Sherwani Coat",
+        image: "/models/obsidian-sherwani-coat.png",
+        href: "/shop?category=sherwanis",
+      },
+      {
+        id: "look-07-item-2",
+        name: "Tonal Black Inner Kurta",
+        pieceType: "Inner Layer",
+        image: "/models/obsidian-sherwani-coat.png",
+        href: "/shop?category=kurtas",
+      },
+      {
+        id: "look-07-item-3",
+        name: "Tailored Ethnic Trousers",
+        pieceType: "Formal Trouser",
+        image: "/models/obsidian-sherwani-coat.png",
+        href: "/shop?category=sherwanis",
+      },
+      {
+        id: "look-07-item-4",
+        name: "Classic Black Leather Loafers",
+        pieceType: "Footwear",
+        image: "/models/obsidian-sherwani-coat.png",
+        href: "/shop?category=sherwanis",
+      },
+      {
+        id: "look-07-item-5",
+        name: "Embroidered Pocket Brooch Chain",
+        pieceType: "Accessory",
+        image: "/models/obsidian-sherwani-coat.png",
+        href: "/shop?category=sherwanis",
       },
     ],
   },

@@ -3,10 +3,31 @@
 import { ShowroomRunway } from "@/components/showroom/ShowroomRunway";
 import { SHOWROOM_MODELS } from "@/data/showroomModels";
 
-export function HeroExperience() {
+export interface CategoryOverviewStats {
+  totalProducts: number;
+  colors: string[];
+  fabrics: string[];
+}
+
+interface HeroExperienceProps {
+  selectedCategory?: { slug: string; label: string } | null;
+  categoryOverview?: CategoryOverviewStats | null;
+  onCategorySelect?: (category: { slug: string; label: string } | null) => void;
+}
+
+export function HeroExperience({
+  selectedCategory = null,
+  categoryOverview = null,
+  onCategorySelect,
+}: HeroExperienceProps) {
+  const isLookFocused = Boolean(selectedCategory);
+
   return (
     <ShowroomRunway
       models={SHOWROOM_MODELS}
+      selectedCategory={selectedCategory}
+      categoryOverview={categoryOverview}
+      onCategorySelect={onCategorySelect}
       className="bg-cover bg-center bg-no-repeat"
     >
       {/* Full-bleed royal ivory arch background */}
@@ -16,7 +37,12 @@ export function HeroExperience() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover opacity-100"
       />
-      <div className="pointer-events-none relative z-20 flex flex-col items-center justify-between gap-4 px-[5vw] pt-[7.5svh] text-center sm:pt-[8svh] lg:flex-row lg:items-end lg:text-left">
+      <div
+        className={`pointer-events-none relative z-20 flex flex-col items-center justify-between gap-4 px-[5vw] pt-[7.5svh] text-center transition-all duration-500 ease-out sm:pt-[8svh] lg:flex-row lg:items-end lg:text-left ${
+          isLookFocused ? "-translate-y-2 opacity-0" : "translate-y-0 opacity-100"
+        }`}
+        aria-hidden={isLookFocused}
+      >
         <div className="flex flex-col items-center lg:items-start">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-mayra-orange sm:text-xs">
             Men&apos;s Ethnic Showroom
