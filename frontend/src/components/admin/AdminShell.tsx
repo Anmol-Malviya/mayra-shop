@@ -316,10 +316,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-[#FAF6F1] text-[#141414]">
-      {/* Desktop persistent sidebar */}
+    <div className="min-h-screen w-full bg-[#FAF6F1] text-[#141414]">
+      {/* Desktop persistent fixed sidebar */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 transition-all duration-200 lg:block ${
+        className={`fixed inset-y-0 left-0 z-40 hidden transition-all duration-200 lg:block ${
           sidebarCollapsed ? "w-[72px]" : "w-[248px]"
         }`}
       >
@@ -345,7 +345,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main workspace column */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div
+        className={`flex min-h-screen min-w-0 flex-1 flex-col transition-all duration-200 ${
+          sidebarCollapsed ? "lg:pl-[72px]" : "lg:pl-[248px]"
+        }`}
+      >
         <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between gap-3 border-b border-[#EAE1D8] bg-white/95 px-3 backdrop-blur-md sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <button

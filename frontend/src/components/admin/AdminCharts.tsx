@@ -123,7 +123,7 @@ export function HorizontalMetricBars({
           <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#F3ECE4]">
             <div
               className="h-full rounded-full bg-mayra-orange transition-all duration-300"
-              style={{ width: `${Math.max(4, (item.value / max) * 100)}%` }}
+              style={{ width: item.value > 0 ? `${Math.max(4, (item.value / max) * 100)}%` : "0%" }}
             />
           </div>
         </div>

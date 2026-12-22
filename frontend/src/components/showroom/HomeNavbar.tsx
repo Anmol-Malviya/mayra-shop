@@ -233,7 +233,11 @@ export function HomeNavbar() {
             id="mayra-navbar-logo"
             src="/mayra-logo.png"
             alt="MAYRA ETHNIC"
-            className="absolute z-[110] object-contain will-change-transform"
+            className={`absolute left-1/2 z-[110] w-auto -translate-x-1/2 object-contain will-change-transform ${
+              hasPlayedInMemory
+                ? "top-[6px] h-[50px] sm:top-[5px] sm:h-[78px]"
+                : "top-1/2 h-[165px] -translate-y-1/2 sm:h-[240px]"
+            }`}
           />
         </div>
 
