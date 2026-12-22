@@ -780,7 +780,8 @@ export function ShowroomRunway({
                   data-model-id={model.id}
                   src={model.image}
                   alt={model.outfitName}
-                  loading="eager"
+                  loading={isNear ? "eager" : "lazy"}
+                  fetchPriority={isCenter ? "high" : "auto"}
                   decoding="async"
                   draggable={false}
                   className="pointer-events-none relative z-10 h-full w-full object-contain object-bottom will-change-[opacity] drop-shadow-[0_14px_22px_rgba(20,20,20,0.12)]"
@@ -794,7 +795,8 @@ export function ShowroomRunway({
                   src={model.image}
                   alt=""
                   aria-hidden="true"
-                  loading="eager"
+                  loading={isNear ? "eager" : "lazy"}
+                  fetchPriority={isCenter ? "high" : "auto"}
                   decoding="async"
                   draggable={false}
                   className="pointer-events-none absolute inset-0 z-10 h-full w-full object-contain object-bottom opacity-0 will-change-[opacity]"
