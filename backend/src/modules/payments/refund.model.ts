@@ -1,6 +1,11 @@
 import mongoose, { Schema, type Document } from "mongoose";
 
-export type RefundStatus = "pending" | "initiated" | "processed" | "failed";
+export type RefundStatus =
+  | "pending"
+  | "initiated"
+  | "processed"
+  | "failed"
+  | "reconciliation_required";
 
 export interface IRefund extends Document {
   orderId: mongoose.Types.ObjectId;
@@ -36,7 +41,7 @@ const refundSchema = new Schema<IRefund>(
     reason: { type: String, required: true, trim: true, maxlength: 500 },
     status: {
       type: String,
-      enum: ["pending", "initiated", "processed", "failed"],
+      enum: ["pending", "initiated", "processed", "failed", "reconciliation_required"],
       default: "pending",
       required: true,
     },

@@ -105,39 +105,59 @@ adminReturnRouter.post("/:id/approve", validate(reviewSchema), async (req, res, 
         }))
       : existing.items;
 
-    const updated = await ReturnRequestModel.findOneAndUpdate(
-      { _id: existing._id, status: existing.status },
-      {
-        $set: {
-          status: restockNow ? "completed" : "approved",
-          reviewedBy: authUser.userId,
-          ...(reviewNotes ? { reviewNotes } : {}),
-          ...(inspectionResult ? { inspectionResult } : {}),
-          items: updatedItems,
-        },
-      },
-      { new: true },
-    ).lean<IReturnRequest | null>();
+    let updated: IReturnRequest | null = null;
+    let restockedItems = 0;
+
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const nextDoc = await ReturnRequestModel.findOneAndUpdate(
+          { _id: existing._id, status: existing.status },
+          {
+            $set: {
+              status: restockNow ? "completed" : "approved",
+              reviewedBy: authUser.userId,
+              ...(reviewNotes ? { reviewNotes } : {}),
+              ...(inspectionResult ? { inspectionResult } : {}),
+              items: updatedItems,
+            },
+          },
+          { new: true, session },
+        ).lean<IReturnRequest | null>();
+
+        if (!nextDoc) {
+          throw new ApiError(409, "RETURN_STATE_CONFLICT", "Return request changed concurrently.");
+        }
+
+        if (restockNow) {
+          const restockResult = await restockApprovedReturn(
+            String(nextDoc._id),
+            authUser.userId,
+            session,
+          );
+          restockedItems = restockResult.restockedItems;
+        }
+
+        updated = nextDoc;
+      });
+    } finally {
+      await session.endSession();
+    }
 
     if (!updated) {
       throw new ApiError(409, "RETURN_STATE_CONFLICT", "Return request changed concurrently.");
     }
-
-    let restockedItems = 0;
-    if (restockNow) {
-      const restockResult = await restockApprovedReturn(String(updated._id), authUser.userId);
-      restockedItems = restockResult.restockedItems;
-    }
+    const finalUpdated: IReturnRequest = updated;
 
     await logAuditEvent({
       actor: authUser.userId,
       role: authUser.role,
       action: "return.approved",
-      resource: `return:${updated._id}`,
+      resource: `return:${finalUpdated._id}`,
       requestId: res.locals.requestId as string | undefined,
       changes: {
         before: { status: existing.status },
-        after: { status: updated.status, restockedItems },
+        after: { status: finalUpdated.status, restockedItems },
       },
       reason: reviewNotes,
     });
@@ -146,15 +166,15 @@ adminReturnRouter.post("/:id/approve", validate(reviewSchema), async (req, res, 
       userId: existing.userId,
       type: "return_updated",
       template: "return_updated",
-      dedupeKey: `return_updated:${String(updated._id)}:${updated.status}`,
+      dedupeKey: `return_updated:${String(finalUpdated._id)}:${finalUpdated.status}`,
       payload: {
         orderId: String(existing.orderId),
-        returnRequestId: String(updated._id),
-        status: updated.status,
+        returnRequestId: String(finalUpdated._id),
+        status: finalUpdated.status,
       },
     });
 
-    sendSuccess(res, { ...updated, restockedItems });
+    sendSuccess(res, { ...finalUpdated, restockedItems });
   } catch (err) {
     next(err);
   }

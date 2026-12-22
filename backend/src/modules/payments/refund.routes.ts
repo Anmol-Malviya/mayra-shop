@@ -35,7 +35,9 @@ const listRefundsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   orderId: z.string().optional(),
   paymentId: z.string().optional(),
-  status: z.enum(["pending", "initiated", "processed", "failed"]).optional(),
+  status: z
+    .enum(["pending", "initiated", "processed", "failed", "reconciliation_required"])
+    .optional(),
 });
 
 async function computeActiveRefundedMinor(
@@ -44,7 +46,7 @@ async function computeActiveRefundedMinor(
 ): Promise<number> {
   const query = RefundModel.find({
     paymentId,
-    status: { $in: ["pending", "initiated", "processed"] },
+    status: { $in: ["pending", "initiated", "processed", "reconciliation_required"] },
   }).select("amountMinor");
   if (session) query.session(session);
   const rows = await query.lean<Array<{ amountMinor: number }>>();
@@ -295,10 +297,25 @@ refundRouter.post(
         sendSuccess(res, updatedRefund ?? createdRefund, 201);
       } catch (err) {
         const message = err instanceof Error ? err.message : "Razorpay refund call failed.";
+        const statusCode =
+          typeof err === "object" && err !== null && "statusCode" in err
+            ? Number((err as { statusCode?: unknown }).statusCode)
+            : NaN;
+        // 4xx provider rejections are definitive failures; timeouts/5xx/network errors are ambiguous
+        // and MUST be reconciled before any retry to prevent duplicate refunds.
+        const isDefinitiveRejection =
+          Number.isFinite(statusCode) && statusCode >= 400 && statusCode < 500;
+        const nextStatus = isDefinitiveRejection ? "failed" : "reconciliation_required";
         await RefundModel.findByIdAndUpdate(createdRefund._id, {
-          $set: { status: "failed", failureMessage: message.slice(0, 500) },
+          $set: { status: nextStatus, failureMessage: message.slice(0, 500) },
         });
-        throw new ApiError(502, "RAZORPAY_REFUND_FAILED", "Failed to initiate refund with Razorpay.");
+        throw new ApiError(
+          502,
+          isDefinitiveRejection ? "RAZORPAY_REFUND_FAILED" : "RAZORPAY_REFUND_RECONCILIATION_REQUIRED",
+          isDefinitiveRejection
+            ? "Failed to initiate refund with Razorpay."
+            : "Refund outcome with Razorpay is ambiguous. Do not retry until reconciled.",
+        );
       }
     } catch (err) {
       next(err);

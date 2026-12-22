@@ -320,9 +320,33 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   ],
 };
 
+const TECHNICAL_ROLE_SET = new Set<string>(TECHNICAL_ROLES);
+const BUSINESS_ROLE_SET = new Set<string>(BUSINESS_ROLES);
+
+function isPermissionAllowedForRole(role: UserRole, permission: Permission): boolean {
+  if (role === "guest" || role === "customer") return false;
+  if (BUSINESS_ROLE_SET.has(role)) {
+    if (role === "super_admin") {
+      return permission.startsWith("business.") || permission === "security.audit.read" || permission === "ops.health.read";
+    }
+    return permission.startsWith("business.");
+  }
+  if (TECHNICAL_ROLE_SET.has(role)) {
+    if (permission.startsWith("business.") && permission !== "business.staff.read") {
+      return false;
+    }
+    return true;
+  }
+  return false;
+}
+
 export function hasPermission(role: UserRole, permission: Permission, explicit: Permission[] = []): boolean {
-  if (explicit.includes(permission)) return true;
-  return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
+  if (!VALID_ROLES.includes(role)) return false;
+  if (ROLE_PERMISSIONS[role]?.includes(permission)) return true;
+  if (explicit.includes(permission) && isPermissionAllowedForRole(role, permission)) {
+    return true;
+  }
+  return false;
 }
 
 export function requirePermission(permission: Permission) {
