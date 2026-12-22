@@ -6,6 +6,13 @@ import gsap from "gsap";
 import { ArrowRight, X } from "lucide-react";
 import type { ShowroomModel } from "@/data/showroomModels";
 
+export interface CategorySelectionPayload {
+  slug: string;
+  label: string;
+  modelId?: string;
+  fromRect?: { left: number; top: number; width: number; height: number } | null;
+}
+
 interface ShowroomRunwayProps {
   models: ShowroomModel[];
   children?: React.ReactNode;
@@ -14,7 +21,7 @@ interface ShowroomRunwayProps {
   dimmed?: boolean;
   selectedCategory?: { slug: string; label: string } | null;
   categoryOverview?: { totalProducts: number; colors: string[]; fabrics: string[] } | null;
-  onCategorySelect?: (category: { slug: string; label: string } | null) => void;
+  onCategorySelect?: (category: CategorySelectionPayload | null) => void;
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -114,19 +121,38 @@ export function ShowroomRunway({
   const activeModel = models[activeIndex] ?? models[0];
   const dimmedRef = useRef(dimmed);
   const isFocusedRef = useRef(isFocused);
+  const activeIndexRef = useRef(activeIndex);
+  const handoffHiddenIdxRef = useRef<number | null>(null);
+  const isTransitionLockedRef = useRef(false);
   useEffect(() => {
     dimmedRef.current = dimmed;
     isFocusedRef.current = isFocused;
-  }, [dimmed, isFocused]);
+    activeIndexRef.current = activeIndex;
+  }, [activeIndex, dimmed, isFocused]);
 
   useEffect(() => {
     if (selectedCategory === null && isFocused) {
+      handoffHiddenIdxRef.current = null;
+      isTransitionLockedRef.current = false;
       setIsFocused(false);
       setActiveHotspotId(null);
       setSelectedProductId(null);
       resumeAtRef.current = performance.now() + 750;
+      return;
     }
-  }, [isFocused, selectedCategory]);
+
+    if (selectedCategory && !isFocused) {
+      const targetSlug = selectedCategory.slug.toLowerCase();
+      const matchedIdx = models.findIndex(
+        (m) => m.categorySlug.toLowerCase() === targetSlug,
+      );
+      const idx = matchedIdx >= 0 ? matchedIdx : 0;
+      setActiveIndex(idx);
+      setActiveHotspotId(null);
+      setSelectedProductId(models[idx]?.relatedItems[0]?.id ?? null);
+      setIsFocused(true);
+    }
+  }, [isFocused, models, selectedCategory]);
 
   /** Core pure-GPU frame renderer — writes only transform & opacity */
   const renderFrame = useCallback(() => {
@@ -183,9 +209,12 @@ export function ShowroomRunway({
       const focusScaleBoost = isCenterNear
         ? 1 + focusMix * (isMobile ? 0.05 : 0.08)
         : 1 - focusMix * 0.14;
-      const focusFade = isCenterNear
-        ? 1
-        : 1 - focusMix * smoothstep(0.18, 0.65, absD);
+      // Only hide the source runway twin AFTER the fixed flight layer has confirmed mount & visibility (`handoffHiddenIdxRef`).
+      // Surrounding flanks fade gently while staying recoverable.
+      const isHandedOff = idx === handoffHiddenIdxRef.current;
+      const focusFade = isFocusedNow
+        ? (isHandedOff ? 0 : idx === activeIndexRef.current ? 1 : Math.max(0, 1 - focusMix * 2.5))
+        : 1;
 
       // Subtle staggered entrance lift on initial mount
       const enterLift = (1 - introMix) * (24 + Math.min(absD, 3) * 10);
@@ -287,16 +316,20 @@ export function ShowroomRunway({
   );
 
   const exitSpotlight = useCallback(() => {
+    if (selectedCategory) {
+      window.dispatchEvent(new CustomEvent("mayra:exit-category"));
+      return;
+    }
     setIsFocused(false);
     setActiveHotspotId(null);
     setSelectedProductId(null);
     onCategorySelect?.(null);
     resumeAtRef.current = performance.now() + 750;
-  }, [onCategorySelect]);
+  }, [onCategorySelect, selectedCategory]);
 
   const handleModelClick = useCallback(
     (idx: number) => {
-      if (dragRef.current.moved || dimmed) return;
+      if (dragRef.current.moved || dimmed || isTransitionLockedRef.current) return;
       const clickedModel = models[idx];
       if (idx === activeIndex && isFocused) {
         exitSpotlight();
@@ -304,16 +337,38 @@ export function ShowroomRunway({
       }
       setActiveHotspotId(null);
       setSelectedProductId(clickedModel?.relatedItems?.[0]?.id ?? null);
-      setIsFocused(true);
       if (clickedModel) {
+        const imgEl = sharpRefs.current[idx] ?? itemRefs.current[idx];
+        const rect = imgEl?.getBoundingClientRect();
+        const isValidVisibleRect =
+          rect &&
+          rect.width > 24 &&
+          rect.height > 24 &&
+          rect.right > 0 &&
+          rect.left < window.innerWidth;
+        const fromRect = isValidVisibleRect
+          ? {
+              left: rect.left,
+              top: rect.top,
+              width: rect.width,
+              height: rect.height,
+            }
+          : null;
+        // Freeze runway track at exact current pos while flight initializes, keeping original model visible until handoff event
+        posTweenRef.current?.kill();
+        animStateRef.current.goalPos = animStateRef.current.pos;
+        activeIndexRef.current = idx;
+        setIsFocused(true);
         onCategorySelect?.({
           slug: clickedModel.categorySlug,
           label: clickedModel.categoryLabel,
+          modelId: clickedModel.id,
+          fromRect,
         });
       }
-      animateToIndex(idx, 0.85);
+      setActiveIndex(idx);
     },
-    [activeIndex, animateToIndex, dimmed, exitSpotlight, isFocused, models, onCategorySelect],
+    [activeIndex, dimmed, exitSpotlight, isFocused, models, onCategorySelect],
   );
 
   // Sync focus spotlight tween (smooth & reversible mid-flight: 750–850ms)
@@ -333,6 +388,40 @@ export function ShowroomRunway({
       onUpdate: renderFrame,
     });
   }, [dimmed, isFocused, renderFrame]);
+
+  // Listen to shared-element flight lifecycle events so runway twin hides ONLY after flight layer is visible
+  useEffect(() => {
+    const onFlightStarted = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ modelId?: string }>).detail;
+      const idx = detail?.modelId
+        ? models.findIndex((m) => m.id === detail.modelId)
+        : activeIndexRef.current;
+      handoffHiddenIdxRef.current = idx >= 0 ? idx : activeIndexRef.current;
+      isTransitionLockedRef.current = true;
+      renderFrame();
+    };
+    const onFlightSettled = () => {
+      isTransitionLockedRef.current = false;
+    };
+    const onFlightCancelled = () => {
+      handoffHiddenIdxRef.current = null;
+      isTransitionLockedRef.current = false;
+      isFocusedRef.current = false;
+      setIsFocused(false);
+      setActiveHotspotId(null);
+      setSelectedProductId(null);
+      onCategorySelect?.(null);
+      renderFrame();
+    };
+    window.addEventListener("mayra:flight-started", onFlightStarted);
+    window.addEventListener("mayra:flight-settled", onFlightSettled);
+    window.addEventListener("mayra:flight-cancelled", onFlightCancelled);
+    return () => {
+      window.removeEventListener("mayra:flight-started", onFlightStarted);
+      window.removeEventListener("mayra:flight-settled", onFlightSettled);
+      window.removeEventListener("mayra:flight-cancelled", onFlightCancelled);
+    };
+  }, [models, onCategorySelect, renderFrame]);
 
   // Staggered entrance for top-left related clothing panel & right outfit panel
   useEffect(() => {
@@ -673,6 +762,7 @@ export function ShowroomRunway({
                   ref={(el) => {
                     sharpRefs.current[idx] = el;
                   }}
+                  data-model-id={model.id}
                   src={model.image}
                   alt={model.outfitName}
                   loading="eager"
@@ -754,104 +844,24 @@ export function ShowroomRunway({
         </div>
       </div>
 
-      {/* Mobile Top Header (utilizes space between navbar and model) */}
-      {isFocused && !dimmed && activeModel && (
-        <div className="pointer-events-auto absolute left-3 right-16 top-4 z-40 sm:hidden">
-          <button
-            type="button"
-            onClick={exitSpotlight}
-            className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-700 shadow-sm backdrop-blur-sm transition hover:text-mayra-orange"
-          >
-            <span aria-hidden="true">←</span>
-            <span>Men&apos;s Ethnic Showroom</span>
-          </button>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#141414]">
-            Explore This Look
-          </p>
-          <p className="mt-0.5 truncate text-[11px] text-stone-500">
-            {activeModel.outfitName} · {activeModel.categoryLabel}
-          </p>
-        </div>
-      )}
-
-      {/* Hero Left (Desktop/Tablet) & Bottom Strip (Mobile): What the Selected Model Is Wearing */}
+      {/* Top-Left Return Control while focused */}
       {isFocused && !dimmed && activeModel && (
         <div
           ref={leftPanelRef}
-          className="pointer-events-auto absolute inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:bottom-auto sm:left-[4vw] sm:top-[6.5svh] sm:w-[clamp(250px,24vw,320px)]"
+          className="pointer-events-auto absolute left-4 top-4 z-40 sm:left-[4vw] sm:top-[6.5svh]"
         >
           <button
             type="button"
             onClick={exitSpotlight}
-            className="mb-3 hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-700 transition hover:text-mayra-orange sm:inline-flex"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-700 shadow-sm backdrop-blur-sm transition hover:text-mayra-orange sm:bg-transparent sm:p-0 sm:shadow-none"
           >
             <span aria-hidden="true">←</span>
             <span>Men&apos;s Ethnic Showroom</span>
           </button>
-
-          <div className="hidden sm:block">
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#141414]">
-              Explore This Look
-            </p>
-            <p className="mt-0.5 truncate text-[11px] text-stone-500">
-              {activeModel.outfitName} · {activeModel.categoryLabel}
-            </p>
-          </div>
-
-          <div className="mt-2 flex gap-2 overflow-x-auto pb-1 sm:mt-3 sm:block sm:max-h-[68svh] sm:space-y-2.5 sm:overflow-y-auto sm:overflow-x-visible sm:pr-1">
-            {activeModel.relatedItems.map((item) => {
-              const selected = selectedProductId === item.id;
-              return (
-                <div
-                  key={item.id}
-                  data-look-card
-                  onClick={() => setSelectedProductId(item.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSelectedProductId(item.id);
-                    }
-                  }}
-                  className={`group flex w-[220px] shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border bg-white/95 p-2 shadow-[0_6px_20px_rgba(0,0,0,0.05)] backdrop-blur-md transition duration-200 sm:w-full sm:gap-3 sm:p-2.5 ${
-                    selected
-                      ? "border-mayra-orange ring-1 ring-mayra-orange/30"
-                      : "border-[#EAE1D8] hover:border-mayra-orange/50"
-                  }`}
-                >
-                  <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg border border-[#EFE8E0] bg-[#FAF6F1] sm:h-14 sm:w-12">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="h-full w-full object-cover object-top"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-[#141414]">
-                      {item.name}
-                    </p>
-                    <p className="text-[10px] text-stone-400">{item.pieceType}</p>
-                    {item.price && (
-                      <p className="mt-0.5 text-xs font-semibold text-[#141414]">{item.price}</p>
-                    )}
-                  </div>
-                  <Link
-                    href={item.href}
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label={`View ${item.name}`}
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FFF3EB] text-mayra-orange transition group-hover:bg-mayra-orange group-hover:text-white"
-                  >
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
         </div>
       )}
 
-      {/* Spotlight Close Control (matches reference video circular X button) */}
+      {/* Spotlight Close Control */}
       {isFocused && !dimmed && (
         <button
           type="button"
@@ -862,31 +872,6 @@ export function ShowroomRunway({
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
-      )}
-
-      {/* Category Hero Right: Live Catalogue Overview */}
-      {isFocused && !dimmed && activeModel && categoryOverview && (
-        <div className="pointer-events-auto absolute bottom-10 right-4 z-40 hidden w-64 rounded-2xl border border-[#EAE1D8] bg-white/95 p-4 shadow-[0_12px_36px_rgba(0,0,0,0.08)] backdrop-blur-md md:block sm:bottom-14 sm:right-8">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-mayra-orange">
-            Category Overview
-          </p>
-          <p className="mt-1 text-lg font-semibold text-[#141414]">
-            {categoryOverview.totalProducts}{" "}
-            {categoryOverview.totalProducts === 1 ? "Product" : "Products"}
-          </p>
-          {categoryOverview.colors.length > 0 && (
-            <p className="mt-2 text-xs text-stone-600">
-              <span className="font-semibold text-[#141414]">Colours:</span>{" "}
-              {categoryOverview.colors.join(", ")}
-            </p>
-          )}
-          {categoryOverview.fabrics.length > 0 && (
-            <p className="mt-1 text-xs text-stone-600">
-              <span className="font-semibold text-[#141414]">Fabrics:</span>{" "}
-              {categoryOverview.fabrics.join(", ")}
-            </p>
-          )}
-        </div>
       )}
 
       {/* Subtle interaction hint aligned right */}
