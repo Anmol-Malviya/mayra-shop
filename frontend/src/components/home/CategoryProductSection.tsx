@@ -448,7 +448,7 @@ export function CategoryProductSection({
       ref={sectionRef}
       id="category-catalogue"
       aria-label={`${categoryLabel} Catalogue`}
-      className="w-full pb-12 pt-16 sm:pt-20 lg:pb-16"
+      className="w-full pb-12 pt-4 sm:pt-6 lg:pb-16"
     >
       {flyPortal}
 
@@ -527,7 +527,7 @@ export function CategoryProductSection({
       {/* 2. INTERACTIVE RUNWAY SECTION (Strictly between Category Showcase and Product Collection) */}
       <div
         aria-label="Showroom Runway Showcase"
-        className="my-6 w-full overflow-hidden border-y border-[#EAE1D8] sm:my-8"
+        className="my-4 w-full overflow-hidden border-y border-[#EAE1D8] sm:my-5"
       >
         <ShowroomRunway
           models={SHOWROOM_MODELS}

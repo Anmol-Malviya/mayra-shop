@@ -711,7 +711,7 @@ export function ShowroomRunway({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       aria-label="MAYRA ETHNIC Interactive Runway Showroom"
-      className={`relative h-[calc(100svh-46px)] w-full touch-pan-y overflow-hidden ${className}`}
+      className={`relative h-[calc(100svh-92px)] w-full touch-pan-y overflow-hidden sm:h-[calc(100svh-98px)] ${className}`}
     >
       {/* Existing background artwork, heading & CTAs preserved unchanged */}
       {children}
@@ -757,7 +757,7 @@ export function ShowroomRunway({
                     : undefined
                 }
                 aria-pressed={interactive ? isCenter && isFocused : undefined}
-                className={`group absolute bottom-[6svh] left-1/2 aspect-[2/3] h-[clamp(225px,46svh,420px)] origin-bottom select-none will-change-[transform,opacity] focus:outline-none sm:h-[clamp(320px,56svh,520px)] lg:h-[clamp(340px,64svh,610px)] ${
+                className={`group absolute bottom-[calc(50%-clamp(225px,46svh,420px)/2)] left-1/2 aspect-[2/3] h-[clamp(225px,46svh,420px)] origin-center select-none will-change-[transform,opacity] focus:outline-none sm:bottom-[calc(50%-clamp(320px,56svh,520px)/2)] sm:h-[clamp(320px,56svh,520px)] lg:bottom-[calc(50%-clamp(340px,64svh,610px)/2)] lg:h-[clamp(340px,64svh,610px)] ${
                   interactive
                     ? "cursor-pointer"
                     : "pointer-events-none cursor-default"
@@ -771,11 +771,6 @@ export function ShowroomRunway({
                   aria-hidden="true"
                   className="pointer-events-none absolute -bottom-1.5 left-1/2 h-5 w-[56%] rounded-full bg-slate-900/35 blur-md will-change-[transform,opacity]"
                 />
-
-                {/* Outfit name label moving directly under the dress */}
-                <span className="pointer-events-none absolute -bottom-7 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-md border border-stone-200/80 bg-white/90 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-stone-800 shadow-sm backdrop-blur-sm sm:text-[11px]">
-                  {model.outfitName}
-                </span>
 
                 {/* Layer A: Razor-sharp GPU texture (active focal model) */}
                 <img
@@ -892,6 +887,21 @@ export function ShowroomRunway({
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
+      )}
+
+      {/* Single fixed center bar displaying the active dress name */}
+      {models[activeIndex] && (
+        <div
+          className={`pointer-events-none absolute inset-x-0 bottom-[6svh] z-30 flex justify-center px-4 transition-opacity duration-300 ${
+            dimmed ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          <div className="rounded-lg border border-stone-200/80 bg-white/95 px-5 py-2 text-center shadow-[0_8px_24px_rgb(0,0,0,0.06)] backdrop-blur-sm">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-800 sm:text-xs">
+              {models[activeIndex].outfitName}
+            </p>
+          </div>
+        </div>
       )}
 
       {/* Subtle interaction hint aligned right */}
