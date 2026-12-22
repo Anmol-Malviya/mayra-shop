@@ -51,12 +51,10 @@ for (const hook of blockedMutations) {
   });
 }
 
-auditLogSchema.pre("save", function (next) {
+auditLogSchema.pre("save", function () {
   if (!this.isNew) {
-    next(new Error(IMMUTABLE_ERROR_MESSAGE));
-    return;
+    throw new Error(IMMUTABLE_ERROR_MESSAGE);
   }
-  next();
 });
 
 export const AuditLogModel: mongoose.Model<IAuditLog> =
