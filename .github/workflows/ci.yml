@@ -28,6 +28,9 @@ jobs:
       - name: Backend dependency audit
         working-directory: backend
         run: npm audit --audit-level=high
+      - name: Frontend dependency audit
+        working-directory: frontend
+        run: npm audit --audit-level=high
       - name: Validate OpenAPI 3.1 specification
         working-directory: backend
         run: npm run openapi:lint

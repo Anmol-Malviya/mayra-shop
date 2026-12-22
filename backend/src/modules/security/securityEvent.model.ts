@@ -86,12 +86,10 @@ for (const hook of blockedMutations) {
   });
 }
 
-securityEventSchema.pre("save", function (next) {
+securityEventSchema.pre("save", function () {
   if (!this.isNew) {
-    next(new Error(IMMUTABLE_ERROR_MESSAGE));
-    return;
+    throw new Error(IMMUTABLE_ERROR_MESSAGE);
   }
-  next();
 });
 
 export const SecurityEventModel: mongoose.Model<ISecurityEvent> =
