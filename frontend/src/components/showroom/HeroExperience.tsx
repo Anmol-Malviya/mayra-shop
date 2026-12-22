@@ -53,12 +53,9 @@ export function HeroExperience({
           >
             <span className="sr-only">MAYRA ETHNIC</span>
             <img
-              src="/mayra-logo.png"
+              src="/mayra-logo-dark.png"
               alt="MAYRA ETHNIC"
-              width={435}
-              height={294}
-              className="block h-auto w-full object-contain object-center opacity-90 lg:object-left"
-              style={{ filter: "brightness(0)" }}
+              className="block h-auto w-full object-contain object-center mix-blend-multiply lg:object-left"
             />
           </h1>
         </div>
