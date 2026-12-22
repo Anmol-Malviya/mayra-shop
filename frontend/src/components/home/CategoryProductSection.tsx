@@ -6,7 +6,8 @@ import Link from "next/link";
 import gsap from "gsap";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import type { Product } from "@/lib/types";
-import type { ShowroomModel } from "@/data/showroomModels";
+import { SHOWROOM_MODELS, type ShowroomModel } from "@/data/showroomModels";
+import { ShowroomRunway } from "@/components/showroom/ShowroomRunway";
 import { ProductCard } from "@/components/shop/ProductCard";
 
 export interface ModelRect {
@@ -447,81 +448,103 @@ export function CategoryProductSection({
       ref={sectionRef}
       id="category-catalogue"
       aria-label={`${categoryLabel} Catalogue`}
-      className="mx-auto max-w-7xl px-4 pb-16 pt-20 sm:px-6 sm:pt-24 lg:px-8 lg:pb-20"
+      className="w-full pb-16 pt-20 sm:pt-24 lg:pb-20"
     >
       {flyPortal}
 
-      {/* Top-Left Back to Showroom Icon Bar */}
-      <div className="mb-6 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={handleAnimatedExit}
-          aria-label="Back to Showroom"
-          className="group inline-flex items-center gap-2 rounded-full border border-[#EAE1D8] bg-[#FAF6F1] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#171412] shadow-sm transition hover:border-mayra-orange hover:bg-white hover:text-mayra-orange"
-        >
-          <ArrowLeft
-            className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5"
-            strokeWidth={1.85}
-          />
-          <span>Back to Showroom</span>
-        </button>
-      </div>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Top-Left Back to Showroom Icon Bar */}
+        <div className="mb-6 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={handleAnimatedExit}
+            aria-label="Back to Showroom"
+            className="group inline-flex items-center gap-2 rounded-full border border-[#EAE1D8] bg-[#FAF6F1] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#171412] shadow-sm transition hover:border-mayra-orange hover:bg-white hover:text-mayra-orange"
+          >
+            <ArrowLeft
+              className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+              strokeWidth={1.85}
+            />
+            <span>Back to Showroom</span>
+          </button>
+        </div>
 
-      {/* Featured Categories Transformation: LEFT Selected Model + RIGHT Dynamic Category Details */}
-      {activeModel && (
-        <div className="mb-14 grid items-center gap-8 border-b border-[#EAE1D8] pb-14 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <div
-              id="showcase-model-slot"
-              className="relative mx-auto flex h-[360px] w-full max-w-sm items-end justify-center overflow-hidden rounded-2xl border border-[#EAE1D8] bg-[#FAF6F1] p-4 sm:h-[460px]"
-            >
+        {/* 1. CATEGORY SHOWCASE: LEFT Selected Model + RIGHT Dynamic Category Details */}
+        {activeModel && (
+          <div className="mb-12 grid items-center gap-8 border-b border-[#EAE1D8] pb-12 lg:grid-cols-12">
+            <div className="lg:col-span-5">
               <div
-                ref={slotContainerRef}
-                className="relative aspect-[2/3] h-full max-w-full"
+                id="showcase-model-slot"
+                className="relative mx-auto flex h-[360px] w-full max-w-sm items-end justify-center overflow-hidden rounded-2xl border border-[#EAE1D8] bg-[#FAF6F1] p-4 sm:h-[460px]"
               >
-                <img
-                  ref={slotImgRef}
-                  src={activeModel.image}
-                  alt={activeModel.outfitName}
-                  className="h-full w-full object-contain object-bottom"
-                />
+                <div
+                  ref={slotContainerRef}
+                  className="relative aspect-[2/3] h-full max-w-full"
+                >
+                  <img
+                    ref={slotImgRef}
+                    src={activeModel.image}
+                    alt={activeModel.outfitName}
+                    className="h-full w-full object-contain object-bottom"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div ref={showcaseTextRef} className="lg:col-span-7 lg:pl-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-mayra-orange">
+                MAYRA ETHNIC COLLECTION
+              </p>
+              <h2 className="mt-2 border-b border-[#EAE1D8] pb-4 font-serif text-4xl font-semibold uppercase tracking-tight text-[#141414] sm:text-5xl lg:text-6xl">
+                {categoryLabel}
+              </h2>
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-stone-600">
+                {activeModel.description}
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    catalogueGridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                  className="inline-flex items-center gap-2 rounded-full bg-mayra-orange px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-white shadow-sm transition hover:bg-[#d94800]"
+                >
+                  <span>Explore Collection</span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
+                </button>
+                <Link
+                  href={`/shop?category=${encodeURIComponent(categorySlug)}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#EAE1D8] px-4 py-2.5 text-xs font-semibold text-stone-700 transition hover:border-mayra-orange hover:text-mayra-orange"
+                >
+                  Open Full Page
+                </Link>
               </div>
             </div>
           </div>
+        )}
+      </div>
 
-          <div ref={showcaseTextRef} className="lg:col-span-7 lg:pl-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-mayra-orange">
-              MAYRA ETHNIC COLLECTION
-            </p>
-            <h2 className="mt-2 border-b border-[#EAE1D8] pb-4 font-serif text-4xl font-semibold uppercase tracking-tight text-[#141414] sm:text-5xl lg:text-6xl">
-              {categoryLabel}
-            </h2>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-stone-600">
-              {activeModel.description}
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() =>
-                  catalogueGridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-                }
-                className="inline-flex items-center gap-2 rounded-full bg-mayra-orange px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-white shadow-sm transition hover:bg-[#d94800]"
-              >
-                <span>Explore Collection</span>
-                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
-              </button>
-              <Link
-                href={`/shop?category=${encodeURIComponent(categorySlug)}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#EAE1D8] px-4 py-2.5 text-xs font-semibold text-stone-700 transition hover:border-mayra-orange hover:text-mayra-orange"
-              >
-                Open Full Page
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 2. NON-INTERACTIVE RUNWAY SECTION (Strictly between Category Showcase and Product Collection) */}
+      <div
+        aria-label="Showroom Runway Showcase"
+        className="my-10 w-full overflow-hidden border-y border-[#EAE1D8] sm:my-14"
+      >
+        <ShowroomRunway
+          models={SHOWROOM_MODELS}
+          interactive={false}
+          className="!h-[clamp(320px,54svh,490px)] sm:!h-[clamp(420px,66svh,610px)] lg:!h-[clamp(440px,74svh,700px)] bg-cover bg-center bg-no-repeat"
+        >
+          <img
+            src="/hero-bg-royal.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover opacity-100"
+          />
+        </ShowroomRunway>
+      </div>
 
-      <div ref={catalogueGridRef}>
+      {/* 3. PRODUCT COLLECTION */}
+      <div ref={catalogueGridRef} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-mayra-orange">
