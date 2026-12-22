@@ -45,6 +45,16 @@ export function HeroExperience({
           decoding="async"
           className="h-full w-full object-cover object-center"
         />
+        {/* Bottom white fade & soft blur */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-32 backdrop-blur-md sm:h-44"
+          style={{
+            maskImage: "linear-gradient(to top, black 0%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to top, black 0%, transparent 100%)",
+          }}
+        />
+        <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-white via-white/75 to-transparent sm:h-44" />
       </div>
 
       <h1 className="sr-only">MAYRA ETHNIC — Men&apos;s Ethnic Showroom</h1>

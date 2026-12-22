@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HomeNavbar } from "@/components/showroom/HomeNavbar";
 import { HomeInteractiveShowroom } from "@/components/home/HomeInteractiveShowroom";
 import { HomeCollections } from "@/components/home/HomeCollections";
+import { NewArrivalsShowcase } from "@/components/home/NewArrivalsShowcase";
 import { HomeProductSection } from "@/components/home/HomeProductSection";
 import { HomePromotions } from "@/components/home/HomePromotions";
 import { HomeBrandStory } from "@/components/home/HomeBrandStory";
@@ -100,16 +101,7 @@ export default async function HomePage() {
       <HomeCollections collections={collections} />
 
       {/* Section 5 — New Arrivals */}
-      <HomeProductSection
-        id="new-arrivals"
-        eyebrow="Latest Releases"
-        title="New Arrivals"
-        products={newArrivals}
-        ctaLabel="View All New Arrivals"
-        ctaHref="/shop?sort=newest"
-        emptyMessage="No new arrivals are currently published."
-        tone="white"
-      />
+      <NewArrivalsShowcase products={newArrivals} />
 
       {/* Section 6 — Best Sellers */}
       <HomeProductSection
@@ -120,7 +112,7 @@ export default async function HomePage() {
         ctaLabel="Explore Catalogue"
         ctaHref="/shop?sort=popularity"
         emptyMessage="No best sellers are currently designated in the catalogue."
-        tone="cream"
+        tone="white"
       />
 
       {/* Section 7 — CMS Promotions / Offer Banners (auto-hidden when none active) */}
