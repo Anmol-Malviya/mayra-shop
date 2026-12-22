@@ -8,16 +8,40 @@ import type {
   Product,
 } from "./types";
 
-function resolveApiBase(): string {
-  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
-  if (configured) return configured.replace(/\/+$/, "");
-  if (process.env.NODE_ENV === "production") {
-    console.warn("[api] NEXT_PUBLIC_API_BASE_URL is not configured in production.");
+export function resolveApiBase(
+  configuredValue = process.env.NEXT_PUBLIC_API_BASE_URL,
+  nodeEnv = process.env.NODE_ENV,
+): string {
+  const configured = configuredValue?.trim();
+  if (configured) {
+    let parsed: URL;
+    try {
+      parsed = new URL(configured);
+    } catch {
+      throw new Error(`Invalid NEXT_PUBLIC_API_BASE_URL: "${configured}" is not a valid URL.`);
+    }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      throw new Error(`Invalid NEXT_PUBLIC_API_BASE_URL protocol: "${parsed.protocol}".`);
+    }
+    return configured.replace(/\/+$/, "");
+  }
+  if (nodeEnv === "production") {
+    throw new Error(
+      "NEXT_PUBLIC_API_BASE_URL is required in production. Refusing to fall back to localhost.",
+    );
   }
   return "http://localhost:5000/api/v1";
 }
 
-const API_BASE = resolveApiBase();
+function getApiBase(): string {
+  return resolveApiBase();
+}
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL?.trim()
+  ? resolveApiBase()
+  : process.env.NODE_ENV === "production"
+    ? ""
+    : "http://localhost:5000/api/v1";
 
 export interface ApiFetchResult<T> {
   data: T;
