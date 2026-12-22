@@ -6,7 +6,6 @@ import { clientApi } from "@/lib/clientApi";
 import { HeroExperience } from "@/components/showroom/HeroExperience";
 import type { CategorySelectionPayload } from "@/components/showroom/ShowroomRunway";
 import { SHOWROOM_MODELS } from "@/data/showroomModels";
-import { HomeCategories } from "./HomeCategories";
 import { CategoryProductSection } from "./CategoryProductSection";
 
 interface HomeInteractiveShowroomProps {
@@ -135,7 +134,7 @@ export function HomeInteractiveShowroom({
         />
       </div>
 
-      {selectedCategory ? (
+      {selectedCategory && (
         <CategoryProductSection
           categorySlug={selectedCategory.slug}
           categoryLabel={selectedCategory.label}
@@ -145,8 +144,6 @@ export function HomeInteractiveShowroom({
           loading={loading}
           onExit={() => setSelectedCategory(null)}
         />
-      ) : (
-        <HomeCategories categories={categories} />
       )}
     </>
   );
