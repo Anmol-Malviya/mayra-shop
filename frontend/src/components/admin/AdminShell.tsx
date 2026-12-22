@@ -247,7 +247,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
 
-        <nav aria-label="Admin Navigation" className="flex-1 overflow-y-auto px-2.5 py-4">
+        <nav aria-label="Admin Navigation" className="thin-gray-scrollbar flex-1 overflow-y-auto px-2.5 py-4">
           <div className="space-y-5">
             {ADMIN_NAV_GROUPS.map((group) => (
               <div key={group.label}>

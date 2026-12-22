@@ -37,6 +37,7 @@ import { orderRouter } from "./modules/orders/order.routes.js";
 import { adminOrderRouter } from "./modules/orders/admin.order.routes.js";
 import { addressRouter } from "./modules/addresses/address.routes.js";
 import { adminUserRouter, userRouter } from "./modules/users/user.routes.js";
+import { adminStaffRouter } from "./modules/users/admin.staff.routes.js";
 import { handleClerkWebhook } from "./modules/users/clerk.webhook.js";
 import { couponRouter } from "./modules/coupons/coupon.routes.js";
 import { adminCouponRouter } from "./modules/coupons/admin.coupon.routes.js";
@@ -118,6 +119,7 @@ export function createApp() {
   }
   app.use("/api/v1/users", userRouter);
   app.use("/api/v1/admin/users", adminUserRouter);
+  app.use("/api/v1/admin/staff", adminStaffRouter);
   app.use("/api/v1/products", productRouter);
   app.use("/api/v1/admin/products", adminProductRouter);
   app.use("/api/v1/admin/inventory", adminInventoryRouter);
