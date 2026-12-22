@@ -93,19 +93,19 @@ export function HomeNavbar() {
       opacity: 1,
       scale: 1,
       y: 0,
-      duration: 0.9,
+      duration: 0.4,
       ease: "power3.out",
     });
 
     // Phase 2: Brand presentation hold
-    tl.to({}, { duration: 1.0 });
+    tl.to({}, { duration: 0.3 });
 
     // Phase 3: Synchronized vertical contraction + logo travel into central pocket
     tl.to(
       panel,
       {
         height: 46,
-        duration: 1.8,
+        duration: 0.8,
         ease: "power3.inOut",
       },
       "morph"
@@ -117,7 +117,7 @@ export function HomeNavbar() {
         top: isMobile ? 6 : 5,
         yPercent: 0,
         height: isMobile ? 50 : 78,
-        duration: 1.8,
+        duration: 0.8,
         ease: "power3.inOut",
       },
       "morph"
