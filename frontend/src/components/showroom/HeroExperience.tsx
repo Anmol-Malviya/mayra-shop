@@ -5,7 +5,6 @@ import {
   ShowroomRunway,
   type CategorySelectionPayload,
 } from "@/components/showroom/ShowroomRunway";
-import { NoiseField } from "@/components/ui/noise-field";
 import { SHOWROOM_MODELS } from "@/data/showroomModels";
 
 export interface CategoryOverviewStats {
@@ -34,19 +33,17 @@ export function HeroExperience({
       onCategorySelect={onCategorySelect}
       className="relative overflow-hidden bg-white"
     >
-      {/* Subtle animated white & orange NoiseField background */}
+      {/* Showroom hero background image */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        <NoiseField
-          background="#FFFFFF"
-          color="#E85D04"
-          opacity={0.22}
-          scale={1.05}
-          speed={8}
-          animated
-          className="h-full w-full"
+        <img
+          src="/hero-showroom-bg.webp"
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+          className="h-full w-full object-cover object-center"
         />
       </div>
 

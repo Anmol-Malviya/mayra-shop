@@ -757,7 +757,7 @@ export function ShowroomRunway({
                     : undefined
                 }
                 aria-pressed={interactive ? isCenter && isFocused : undefined}
-                className={`group absolute bottom-[calc(50%-clamp(225px,46svh,420px)/2)] left-1/2 aspect-[2/3] h-[clamp(225px,46svh,420px)] origin-center select-none will-change-[transform,opacity] focus:outline-none sm:bottom-[calc(50%-clamp(320px,56svh,520px)/2)] sm:h-[clamp(320px,56svh,520px)] lg:bottom-[calc(50%-clamp(340px,64svh,610px)/2)] lg:h-[clamp(340px,64svh,610px)] ${
+                className={`group absolute bottom-[10svh] left-1/2 aspect-[2/3] h-[clamp(225px,46svh,420px)] origin-bottom select-none will-change-[transform,opacity] focus:outline-none sm:bottom-[11svh] sm:h-[clamp(320px,56svh,520px)] lg:bottom-[12svh] lg:h-[clamp(340px,64svh,610px)] ${
                   interactive
                     ? "cursor-pointer"
                     : "pointer-events-none cursor-default"
