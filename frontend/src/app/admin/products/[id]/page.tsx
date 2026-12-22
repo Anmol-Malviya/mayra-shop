@@ -1,27 +1,49 @@
+"use client";
+
+import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Navbar } from "@/components/showroom/Navbar";
+import { useAuth } from "@clerk/nextjs";
+import { ArrowLeft } from "lucide-react";
+import { adminApi } from "@/components/admin/adminApi";
+import { ErrorBanner, LoadingSkeleton, PageHeader, btnSecondaryCls } from "@/components/admin/AdminUI";
+import { ProductForm, type ProductFormData } from "@/components/admin/ProductForm";
 
-interface AdminProductDetailProps {
-  params: Promise<{ id: string }>;
-}
+export default function EditAdminProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const { getToken } = useAuth();
+  const [product, setProduct] = useState<ProductFormData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-export default async function AdminProductDetailPage({ params }: AdminProductDetailProps) {
-  const { id } = await params;
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const token = await getToken();
+    const res = await adminApi<ProductFormData>(`/admin/products/${id}`, { token });
+    if (!res.ok || !res.data) setError(res.error ?? "Product not found.");
+    else setProduct(res.data);
+    setLoading(false);
+  }, [getToken, id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      <Navbar />
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-        <Link href="/admin/products" className="text-xs font-medium text-mayra-orange hover:underline">
-          ← Back to Products
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold text-slate-900">Edit Product</h1>
-        <p className="mt-2 break-words text-sm text-slate-500">
-          Product ID: <code className="break-all rounded bg-slate-100 px-1.5 py-0.5 text-xs">{id}</code>
-        </p>
-        <p className="mt-4 break-words rounded-xl border border-slate-200/70 bg-slate-50 p-4 text-xs text-slate-600">
-          Connects to <code className="break-all font-mono">GET/PATCH/DELETE /api/v1/admin/products/{id}</code> with Clerk JWT &amp; RBAC verification.
-        </p>
-      </main>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Catalogue"
+        title={product ? `Edit: ${product.name}` : "Edit Product"}
+        description={`Product ID: ${id}`}
+        actions={
+          <Link href="/admin/products" className={btnSecondaryCls}>
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Products
+          </Link>
+        }
+      />
+      {error && <ErrorBanner message={error} onRetry={() => void load()} />}
+      {loading ? <LoadingSkeleton rows={6} /> : product ? <ProductForm mode="edit" initial={product} /> : null}
     </div>
   );
 }

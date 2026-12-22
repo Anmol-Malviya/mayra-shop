@@ -6,7 +6,7 @@ import { ROLE_PERMISSIONS, VALID_ROLES, type Permission, type UserRole } from ".
 import { recordSecurityEvent } from "../modules/security/security.service.js";
 import { AdminUserModel } from "../modules/users/adminUser.model.js";
 import { UserModel } from "../modules/users/user.model.js";
-import type { IRole } from "../modules/users/role.model.js";
+import { RoleModel, type IRole } from "../modules/users/role.model.js";
 
 export interface AuthUser {
   userId: string;
@@ -53,7 +53,9 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     const clerkUserId = verified.sub;
 
     const [adminUser, user] = await Promise.all([
-      AdminUserModel.findOne({ clerkUserId }).populate<{ roleIds: IRole[] }>("roleIds").lean(),
+      AdminUserModel.findOne({ clerkUserId })
+        .populate<{ roleIds: IRole[] }>({ path: "roleIds", model: RoleModel })
+        .lean(),
       UserModel.findOne({ clerkUserId }).lean(),
     ]);
 
