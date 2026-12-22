@@ -6,6 +6,7 @@ import {
   BUSINESS_ROLES,
   ROLE_PERMISSIONS,
   TECHNICAL_ROLES,
+  hasPermission,
   requirePermission,
   type UserRole,
 } from "../../middleware/rbac.js";
@@ -61,6 +62,57 @@ const updateStaffRolesSchema = z.object({
 
 function escapeRegex(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasTechnicalRole(roles: string[]): boolean {
+  return roles.some((r) => TECHNICAL_ROLES.includes(r as (typeof TECHNICAL_ROLES)[number]));
+}
+
+function assertRoleAssignmentAuthorized(
+  authUser: AuthUser,
+  requestedRoles: UserRole[],
+  existingRoles: string[] = [],
+): void {
+  const touchesSuperAdmin =
+    requestedRoles.includes("super_admin") || existingRoles.includes("super_admin");
+  if (touchesSuperAdmin && authUser.role !== "super_admin") {
+    throw new ApiError(
+      403,
+      "PRIVILEGED_ROLE_FORBIDDEN",
+      "Only a super_admin may assign, modify, or remove the super_admin role.",
+    );
+  }
+
+  const touchesTechnical =
+    hasTechnicalRole(requestedRoles) || hasTechnicalRole(existingRoles);
+  if (
+    touchesTechnical &&
+    authUser.role !== "super_admin" &&
+    !hasPermission(authUser.role, "security.access.manage", authUser.permissions)
+  ) {
+    throw new ApiError(
+      403,
+      "TECHNICAL_ROLE_FORBIDDEN",
+      "Assigning or modifying technical/security roles requires security.access.manage authority.",
+    );
+  }
+}
+
+async function assertNotLastActiveSuperAdmin(targetAdminId: mongoose.Types.ObjectId): Promise<void> {
+  const superAdminRole = await RoleModel.findOne({ name: "super_admin" }).select("_id").lean<IRole | null>();
+  if (!superAdminRole) return;
+  const otherActiveCount = await AdminUserModel.countDocuments({
+    _id: { $ne: targetAdminId },
+    status: "active",
+    roleIds: superAdminRole._id,
+  });
+  if (otherActiveCount === 0) {
+    throw new ApiError(
+      409,
+      "LAST_SUPER_ADMIN_PROTECTED",
+      "Cannot remove, demote, or deactivate the last active super_admin account.",
+    );
+  }
 }
 
 async function ensureRoleIds(roleNames: UserRole[]): Promise<mongoose.Types.ObjectId[]> {
@@ -247,6 +299,28 @@ adminStaffRouter.post(
             .map((r) => r.name)
         : [];
 
+      assertRoleAssignmentAuthorized(authUser, uniqueRoles, beforeRoles);
+
+      if (resolvedClerkId === authUser.clerkId) {
+        const addsPrivileged = uniqueRoles.some((r) => !beforeRoles.includes(r));
+        if (addsPrivileged && authUser.role !== "super_admin") {
+          throw new ApiError(
+            403,
+            "SELF_ESCALATION_PREVENTED",
+            "You cannot grant additional roles to your own account.",
+          );
+        }
+      }
+
+      if (
+        existing &&
+        beforeRoles.includes("super_admin") &&
+        existing.status === "active" &&
+        (!uniqueRoles.includes("super_admin") || status !== "active")
+      ) {
+        await assertNotLastActiveSuperAdmin(existing._id as mongoose.Types.ObjectId);
+      }
+
       const saved = await AdminUserModel.findOneAndUpdate(
         { clerkUserId: resolvedClerkId },
         {
@@ -357,6 +431,20 @@ adminStaffRouter.patch(
         .filter((r): r is IRole => typeof r === "object" && r !== null && typeof r.name === "string")
         .map((r) => r.name);
 
+      if (roles) {
+        assertRoleAssignmentAuthorized(authUser, roles, beforeRoles);
+      } else {
+        assertRoleAssignmentAuthorized(authUser, [], beforeRoles);
+      }
+
+      if (
+        beforeRoles.includes("super_admin") &&
+        existing.status === "active" &&
+        ((roles && !roles.includes("super_admin")) || (status && status !== "active"))
+      ) {
+        await assertNotLastActiveSuperAdmin(existing._id as mongoose.Types.ObjectId);
+      }
+
       const setFields: Record<string, unknown> = {};
       let nextRoles = beforeRoles;
       if (roles) {
@@ -418,7 +506,9 @@ adminStaffRouter.delete(
       }
 
       const authUser = res.locals.authUser as AuthUser;
-      const existing = await AdminUserModel.findById(req.params.id).lean<IAdminUser | null>();
+      const existing = await AdminUserModel.findById(req.params.id)
+        .populate<{ roleIds: IRole[] }>("roleIds")
+        .lean();
       if (!existing) {
         throw new ApiError(404, "STAFF_NOT_FOUND", "Staff member not found.");
       }
@@ -428,6 +518,14 @@ adminStaffRouter.delete(
           "SELF_LOCKOUT_PREVENTED",
           "You cannot remove your own admin membership.",
         );
+      }
+
+      const beforeRoles = (existing.roleIds ?? [])
+        .filter((r): r is IRole => typeof r === "object" && r !== null && typeof r.name === "string")
+        .map((r) => r.name);
+      assertRoleAssignmentAuthorized(authUser, [], beforeRoles);
+      if (beforeRoles.includes("super_admin") && existing.status === "active") {
+        await assertNotLastActiveSuperAdmin(existing._id as mongoose.Types.ObjectId);
       }
 
       await AdminUserModel.deleteOne({ _id: existing._id });

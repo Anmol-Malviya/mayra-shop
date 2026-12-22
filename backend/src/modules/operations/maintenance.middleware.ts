@@ -1,5 +1,7 @@
+import crypto from "node:crypto";
 import mongoose from "mongoose";
 import type { Request, Response, NextFunction } from "express";
+import { logger } from "../../config/logger.js";
 import { sendError } from "../../utils/response.js";
 import { MaintenanceWindowModel } from "./maintenanceWindow.model.js";
 
@@ -14,10 +16,16 @@ const EXEMPT_PREFIXES = [
   "/api/v1/developer",
 ];
 
+function tokensMatch(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 /**
  * Controlled maintenance mode middleware (SRS v3.0 §8.5).
  * Returns 503 with `customerMessage` on mutating storefront routes when an IN_PROGRESS
- * maintenance window is active, while letting health checks, webhooks, and bypass requests pass.
+ * maintenance window is active, while letting health checks, webhooks, and authorized bypass pass.
  */
 export async function maintenanceModeMiddleware(
   req: Request,
@@ -35,12 +43,19 @@ export async function maintenanceModeMiddleware(
   }
 
   const bypassHeader = req.header("x-maintenance-bypass");
-  if (bypassHeader && process.env.MAINTENANCE_BYPASS_TOKEN && bypassHeader === process.env.MAINTENANCE_BYPASS_TOKEN) {
+  const configuredBypass = process.env.MAINTENANCE_BYPASS_TOKEN;
+  if (bypassHeader && configuredBypass && tokensMatch(bypassHeader, configuredBypass)) {
     next();
     return;
   }
 
+  const failClosed = process.env.MAINTENANCE_FAIL_CLOSED === "true";
+
   if (mongoose.connection.readyState !== 1) {
+    if (failClosed) {
+      sendError(res, 503, "MAINTENANCE_CHECK_UNAVAILABLE", "Service temporarily unavailable.");
+      return;
+    }
     next();
     return;
   }
@@ -60,8 +75,12 @@ export async function maintenanceModeMiddleware(
       );
       return;
     }
-  } catch {
-    // Fail open on telemetry/lookup hiccup so healthy traffic isn't blocked.
+  } catch (err) {
+    logger.warn({ err, path: req.path }, "Maintenance window lookup failed");
+    if (failClosed) {
+      sendError(res, 503, "MAINTENANCE_CHECK_UNAVAILABLE", "Service temporarily unavailable.");
+      return;
+    }
   }
 
   next();

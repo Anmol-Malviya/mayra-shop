@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { env } from "../../config/env.js";
 import { logger } from "../../config/logger.js";
 import { recordSecurityEvent } from "../security/security.service.js";
+import { WebhookEventModel } from "../payments/webhookEvent.model.js";
 import { sendError, sendSuccess } from "../../utils/response.js";
 import { UserModel } from "./user.model.js";
 import { AdminUserModel } from "./adminUser.model.js";
@@ -147,6 +148,37 @@ export async function handleClerkWebhook(req: Request, res: Response): Promise<v
     return;
   }
 
+  const payloadHash = crypto.createHash("sha256").update(rawBody).digest("hex");
+  if (svixId) {
+    try {
+      await WebhookEventModel.create({
+        provider: "clerk",
+        eventId: svixId,
+        eventType,
+        status: "processing",
+        payloadHash,
+        attempts: 1,
+        leaseExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
+      });
+    } catch (err) {
+      const code = (err as { code?: number })?.code;
+      if (code === 11000) {
+        const existing = await WebhookEventModel.findOne({ provider: "clerk", eventId: svixId })
+          .select("status")
+          .lean<{ status: string } | null>();
+        if (existing?.status === "processed") {
+          sendSuccess(res, { received: true, duplicate: true, eventId: svixId });
+          return;
+        }
+        sendSuccess(res, { received: true, status: existing?.status ?? "processing", eventId: svixId });
+        return;
+      }
+      logger.error({ err, eventType, eventId: svixId }, "Failed to record Clerk webhook event");
+      sendError(res, 500, "WEBHOOK_PROCESSING_ERROR", "Failed to record webhook event.");
+      return;
+    }
+  }
+
   try {
     if (eventType === "user.created" || eventType === "user.updated") {
       const email = extractPrimaryEmail(data);
@@ -202,8 +234,22 @@ export async function handleClerkWebhook(req: Request, res: Response): Promise<v
       ]);
     }
 
+    if (svixId) {
+      await WebhookEventModel.updateOne(
+        { provider: "clerk", eventId: svixId },
+        { $set: { status: "processed", processedAt: new Date() }, $unset: { leaseExpiresAt: 1 } },
+      );
+    }
+
     sendSuccess(res, { received: true, type: eventType, eventId: svixId });
   } catch (err) {
+    if (svixId) {
+      const msg = err instanceof Error ? err.message : "Processing failed";
+      await WebhookEventModel.updateOne(
+        { provider: "clerk", eventId: svixId },
+        { $set: { status: "failed", errorMessage: msg.slice(0, 500) }, $unset: { leaseExpiresAt: 1 } },
+      ).catch(() => undefined);
+    }
     logger.error({ err, eventType, eventId: svixId }, "Failed to process Clerk webhook");
     sendError(res, 500, "WEBHOOK_PROCESSING_ERROR", "Failed to process Clerk webhook event.");
   }

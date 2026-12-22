@@ -373,11 +373,14 @@ securityRouter.get("/database-health", async (_req, res, next) => {
 
 securityRouter.get("/backup-status", async (_req, res, next) => {
   try {
+    const hasConfiguredProvider = Boolean(process.env.BACKUP_PROVIDER?.trim());
     sendSuccess(res, {
       monitoringSource: "provider_backup_policy",
+      provider: hasConfiguredProvider ? process.env.BACKUP_PROVIDER!.trim() : "UNCONFIGURED",
       lastUpdated: new Date().toISOString(),
-      status: "configured_external",
-      retentionPolicy: "TBD (BD-018/BD-019)",
+      status: hasConfiguredProvider ? "UNKNOWN" : "NOT_VERIFIED",
+      restoreVerified: false,
+      retentionPolicy: process.env.BACKUP_RETENTION_POLICY?.trim() || "NOT_VERIFIED",
       rpoTargetHours: 24,
       rtoTargetHours: 8,
       latestSuccessfulBackupAt: null,

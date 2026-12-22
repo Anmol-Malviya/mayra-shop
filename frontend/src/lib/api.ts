@@ -8,7 +8,22 @@ import type {
   Product,
 } from "./types";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000/api/v1";
+function resolveApiBase(): string {
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, "");
+  if (process.env.NODE_ENV === "production") {
+    console.warn("[api] NEXT_PUBLIC_API_BASE_URL is not configured in production.");
+  }
+  return "http://localhost:5000/api/v1";
+}
+
+const API_BASE = resolveApiBase();
+
+export interface ApiFetchResult<T> {
+  data: T;
+  error?: string;
+  status?: number;
+}
 
 export async function fetchProducts(params: Record<string, string> = {}): Promise<Product[]> {
   const result = await fetchProductsWithMeta(params);
