@@ -757,7 +757,7 @@ export function ShowroomRunway({
                     : undefined
                 }
                 aria-pressed={interactive ? isCenter && isFocused : undefined}
-                className={`group absolute bottom-[10svh] left-1/2 aspect-[2/3] h-[clamp(225px,46svh,420px)] origin-bottom select-none will-change-[transform,opacity] focus:outline-none sm:bottom-[11svh] sm:h-[clamp(320px,56svh,520px)] lg:bottom-[12svh] lg:h-[clamp(340px,64svh,610px)] ${
+                className={`group absolute bottom-[14svh] left-1/2 aspect-[2/3] h-[clamp(225px,46svh,420px)] origin-bottom select-none will-change-[transform,opacity] focus:outline-none sm:bottom-[11svh] sm:h-[clamp(320px,56svh,520px)] lg:bottom-[12svh] lg:h-[clamp(340px,64svh,610px)] ${
                   interactive
                     ? "cursor-pointer"
                     : "pointer-events-none cursor-default"
@@ -898,8 +898,8 @@ export function ShowroomRunway({
             dimmed ? "opacity-0" : "opacity-100"
           }`}
         >
-          <div className="rounded-lg border border-stone-200/80 bg-white/95 px-5 py-2 text-center shadow-[0_8px_24px_rgb(0,0,0,0.06)] backdrop-blur-sm">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-800 sm:text-xs">
+          <div className="rounded-lg border border-stone-200/80 bg-white/95 px-3.5 py-1.5 text-center shadow-[0_8px_24px_rgb(0,0,0,0.06)] backdrop-blur-sm sm:px-5 sm:py-2">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-stone-800 sm:text-xs sm:tracking-[0.18em]">
               {models[activeIndex].outfitName}
             </p>
           </div>
