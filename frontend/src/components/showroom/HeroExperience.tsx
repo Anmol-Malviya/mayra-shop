@@ -16,13 +16,13 @@ export function HeroExperience() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover opacity-100"
       />
-      <div className="pointer-events-none relative z-20 flex flex-col justify-between gap-4 px-[5vw] pt-[7.5svh] sm:flex-row sm:items-end sm:pt-[8svh]">
-        <div>
+      <div className="pointer-events-none relative z-20 flex flex-col items-center justify-between gap-4 px-[5vw] pt-[7.5svh] text-center sm:pt-[8svh] lg:flex-row lg:items-end lg:text-left">
+        <div className="flex flex-col items-center lg:items-start">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-mayra-orange sm:text-xs">
             Men&apos;s Ethnic Showroom
           </p>
           <h1
-            className="mt-2.5 w-[clamp(112px,21vw,255px)] sm:mt-4"
+            className="mx-auto mt-3 w-[clamp(185px,48vw,255px)] sm:mt-4 lg:mx-0 lg:w-[clamp(180px,18vw,255px)]"
             style={{ animation: "textRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both" }}
           >
             <span className="sr-only">MAYRA ETHNIC</span>
@@ -31,7 +31,7 @@ export function HeroExperience() {
               alt="MAYRA ETHNIC"
               width={435}
               height={294}
-              className="block h-auto w-full object-contain object-left opacity-90"
+              className="block h-auto w-full object-contain object-center opacity-90 lg:object-left"
               style={{ filter: "brightness(0)" }}
             />
           </h1>
