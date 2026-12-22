@@ -142,7 +142,7 @@ export function HomeNavbar() {
   return (
     <>
       {/* Layout spacer so hero section never jumps */}
-      <div className="h-[46px] w-full shrink-0" aria-hidden="true" />
+      <div className="h-[92px] w-full shrink-0 sm:h-[98px]" aria-hidden="true" />
 
       <header className="fixed top-0 left-0 z-[100] w-full select-none">
         {/* Single Continuous Orange Navbar Surface (100svh -> 46px) */}
@@ -156,7 +156,7 @@ export function HomeNavbar() {
           }}
         >
           {/* Seamless single-color curved crest (zero seam at any screen width) */}
-          <div className="pointer-events-none absolute inset-x-0 top-[calc(100%-46px)] flex w-full items-start">
+          <div className="pointer-events-none absolute inset-x-0 top-[calc(100%-46px)] z-[108] flex w-full items-start">
             <div className="h-[46px] flex-1" style={{ backgroundColor: "#fb4d00" }} />
             <div className="relative h-[78px] w-[240px] shrink-0 sm:h-[96px] sm:w-[340px]">
               <svg
@@ -175,54 +175,72 @@ export function HomeNavbar() {
             <div className="h-[46px] flex-1" style={{ backgroundColor: "#fb4d00" }} />
           </div>
 
-          {/* Navigation Controls (fade in once intro finishes) */}
+          {/* Navigation Controls below orange bar (matching reference layout) */}
           {introDone && (
             <nav
               aria-label="Primary"
-              className="pointer-events-auto absolute inset-x-0 top-0 z-[105] flex h-[46px] items-center justify-between px-4 sm:px-8"
+              className="pointer-events-auto absolute inset-x-0 top-[46px] z-[100] flex h-[46px] items-center justify-between bg-gradient-to-b from-white via-white/95 to-white/0 px-4 sm:h-[52px] sm:px-8 lg:px-12"
             >
-              <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.16em] text-white sm:gap-6">
+              {/* Left nav buttons */}
+              <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-800 sm:gap-5 lg:gap-7">
                 <button
                   type="button"
                   aria-label="Toggle navigation menu"
                   onClick={() => setMenuOpen((o) => !o)}
-                  className="flex items-center justify-center rounded-lg p-1.5 text-white transition hover:bg-white/15 md:hidden"
+                  className="flex items-center justify-center rounded-lg p-1.5 text-slate-800 transition hover:bg-orange-50 hover:text-[#fb4d00] md:hidden"
                 >
                   {menuOpen ? <X className="h-4 w-4" strokeWidth={2} /> : <Menu className="h-4 w-4" strokeWidth={2} />}
                 </button>
-                <Link href="/shop" className="hidden transition hover:text-white/75 sm:inline">
+                <Link href="/shop" className="hidden transition hover:text-[#fb4d00] md:inline">
                   Shop
                 </Link>
-                <Link href="/collections" className="hidden transition hover:text-white/75 md:inline">
+                <Link href="/collections" className="hidden transition hover:text-[#fb4d00] md:inline">
                   Collections
                 </Link>
-                <Link href="/journal" className="hidden transition hover:text-white/75 md:inline">
+                <Link href="/shop?category=kurtas" className="hidden transition hover:text-[#fb4d00] lg:inline">
+                  Kurtas
+                </Link>
+                <Link href="/shop?category=sherwanis" className="hidden transition hover:text-[#fb4d00] lg:inline">
+                  Sherwanis
+                </Link>
+                <Link href="/journal" className="hidden transition hover:text-[#fb4d00] md:inline">
                   Journal
                 </Link>
               </div>
 
-              <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.16em] text-white sm:gap-4">
-                <Link href="/about" className="hidden transition hover:text-white/75 md:inline">
+              {/* Right nav buttons + cart + account */}
+              <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-800 sm:gap-5 lg:gap-6">
+                <Link href="/account/wishlist" className="hidden transition hover:text-[#fb4d00] lg:inline">
+                  Wishlist
+                </Link>
+                <Link href="/account/orders" className="hidden transition hover:text-[#fb4d00] lg:inline">
+                  Orders
+                </Link>
+                <Link href="/about" className="hidden transition hover:text-[#fb4d00] md:inline">
                   About
                 </Link>
                 <Link
                   href="/cart"
                   aria-label="Shopping cart"
-                  className="flex items-center justify-center rounded-lg p-1.5 text-white transition hover:bg-white/15"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-800 transition hover:bg-orange-50 hover:text-[#fb4d00]"
                 >
-                  <ShoppingBag className="h-4 w-4" strokeWidth={1.75} />
+                  <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.75} />
                 </Link>
                 {isLoaded && !isSignedIn && (
                   <SignInButton mode="modal">
                     <button
                       type="button"
-                      className="rounded-lg border border-white/40 bg-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-white/20"
+                      className="rounded-lg bg-[#fb4d00] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white shadow-sm transition hover:bg-[#e04400]"
                     >
                       Sign In
                     </button>
                   </SignInButton>
                 )}
-                {isLoaded && isSignedIn && <UserButton />}
+                {isLoaded && isSignedIn && (
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full ring-2 ring-[#fb4d00]/30">
+                    <UserButton />
+                  </div>
+                )}
               </div>
             </nav>
           )}
@@ -243,11 +261,13 @@ export function HomeNavbar() {
 
         {/* Mobile slide-down drawer for all navigation options */}
         {introDone && menuOpen && (
-          <div className="pointer-events-auto fixed inset-x-0 top-[46px] z-[115] max-h-[calc(100svh-46px)] overflow-y-auto border-b border-slate-200/80 bg-white/95 px-5 py-5 shadow-[0_12px_36px_rgb(0,0,0,0.08)] backdrop-blur-md md:hidden">
+          <div className="pointer-events-auto fixed inset-x-0 top-[92px] z-[115] max-h-[calc(100svh-92px)] overflow-y-auto border-b border-slate-200/80 bg-white/95 px-5 py-5 shadow-[0_12px_36px_rgb(0,0,0,0.08)] backdrop-blur-md md:hidden">
             <nav aria-label="Mobile" className="flex flex-col gap-1">
               {[
                 { label: "Shop All", href: "/shop" },
                 { label: "Collections", href: "/collections" },
+                { label: "Kurtas", href: "/shop?category=kurtas" },
+                { label: "Sherwanis", href: "/shop?category=sherwanis" },
                 { label: "Journal", href: "/journal" },
                 { label: "About", href: "/about" },
                 { label: "My Orders", href: "/account/orders" },

@@ -166,12 +166,12 @@ export function ShowroomRunway({
     const isMobile = width < 640;
     const isTablet = width >= 640 && width < 1024;
 
-    // Perspective spacing tuned to keep top-left headline & CTAs completely clear
+    // Tighter perspective spacing so outfits feel closer together across the centered showroom
     const stepPx = isMobile
-      ? clamp(width * 0.44, 145, 200)
+      ? clamp(width * 0.34, 118, 160)
       : isTablet
-        ? clamp(width * 0.24, 165, 220)
-        : clamp(width * 0.145, 148, 214);
+        ? clamp(width * 0.185, 132, 172)
+        : clamp(width * 0.115, 120, 168);
 
     const depthY = isMobile ? 16 : isTablet ? 18 : 20;
     const focusMix = state.focusMix;
@@ -205,9 +205,8 @@ export function ShowroomRunway({
       const isCenterNear = absD < 0.5;
       const isDesktop = width >= 1024;
       const pushOut = isMobile ? width * 0.72 : isTablet ? width * 0.52 : width * 0.42;
-      // On desktop (lg:left-[60%]), subtract 10% viewport width during focus to center inside Mughal arch
-      const centerArchShiftX = isDesktop && isCenterNear ? -focusMix * (width * 0.1) : 0;
-      const focusShiftX = dir * focusMix * (pushOut * smoothstep(0.15, 0.9, absD)) + centerArchShiftX;
+      // Runway is already centered at left-1/2, so no horizontal arch shift is needed
+      const focusShiftX = dir * focusMix * (pushOut * smoothstep(0.15, 0.9, absD));
       const focusShiftY = -focusMix * (isCenterNear ? (isMobile ? 6 : 10) : 22);
       const focusScaleBoost = isCenterNear
         ? 1 + focusMix * (isMobile ? 0.05 : 0.08)
@@ -758,9 +757,9 @@ export function ShowroomRunway({
                     : undefined
                 }
                 aria-pressed={interactive ? isCenter && isFocused : undefined}
-                className={`group absolute bottom-[2.2svh] left-1/2 aspect-[2/3] h-[clamp(225px,46svh,420px)] origin-bottom select-none will-change-[transform,opacity] focus:outline-none sm:h-[clamp(320px,58svh,540px)] lg:h-[clamp(340px,67svh,640px)] ${
+                className={`group absolute bottom-[6svh] left-1/2 aspect-[2/3] h-[clamp(225px,46svh,420px)] origin-bottom select-none will-change-[transform,opacity] focus:outline-none sm:h-[clamp(320px,56svh,520px)] lg:h-[clamp(340px,64svh,610px)] ${
                   interactive
-                    ? "cursor-pointer lg:left-[60%]"
+                    ? "cursor-pointer"
                     : "pointer-events-none cursor-default"
                 }`}
               >
@@ -772,6 +771,11 @@ export function ShowroomRunway({
                   aria-hidden="true"
                   className="pointer-events-none absolute -bottom-1.5 left-1/2 h-5 w-[56%] rounded-full bg-slate-900/35 blur-md will-change-[transform,opacity]"
                 />
+
+                {/* Outfit name label moving directly under the dress */}
+                <span className="pointer-events-none absolute -bottom-7 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-md border border-stone-200/80 bg-white/90 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-stone-800 shadow-sm backdrop-blur-sm sm:text-[11px]">
+                  {model.outfitName}
+                </span>
 
                 {/* Layer A: Razor-sharp GPU texture (active focal model) */}
                 <img
