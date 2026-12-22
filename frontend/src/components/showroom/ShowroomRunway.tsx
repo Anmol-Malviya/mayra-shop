@@ -19,6 +19,8 @@ interface ShowroomRunwayProps {
   className?: string;
   /** When true, hides the runway lineup smoothly so the Traditional Wear edit is unobstructed */
   dimmed?: boolean;
+  /** When false, renders a pure continuous decorative runway with all click/drag/pin interactions disabled */
+  interactive?: boolean;
   selectedCategory?: { slug: string; label: string } | null;
   categoryOverview?: { totalProducts: number; colors: string[]; fabrics: string[] } | null;
   onCategorySelect?: (category: CategorySelectionPayload | null) => void;
@@ -60,6 +62,7 @@ export function ShowroomRunway({
   children,
   className = "",
   dimmed = false,
+  interactive = true,
   selectedCategory,
   categoryOverview,
   onCategorySelect,
@@ -231,8 +234,9 @@ export function ShowroomRunway({
       el.style.transform = `translate3d(calc(-50% + ${x.toFixed(2)}px), ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
       el.style.opacity = opacity.toFixed(4);
       el.style.zIndex = String(Math.round(40 - absD * 10));
-      const interactive = !isDimmedNow && opacity > 0.2 && (!isFocusedNow || isCenterNear);
-      el.style.pointerEvents = interactive ? "auto" : "none";
+      const modelInteractive =
+        interactive && !isDimmedNow && opacity > 0.2 && (!isFocusedNow || isCenterNear);
+      el.style.pointerEvents = modelInteractive ? "auto" : "none";
       el.setAttribute("aria-hidden", opacity < 0.08 ? "true" : "false");
 
       const sharpImg = sharpRefs.current[idx];
@@ -255,7 +259,7 @@ export function ShowroomRunway({
         shadowEl.style.transform = `translate3d(-50%, 0, 0) scaleX(${sScale.toFixed(3)})`;
       }
     });
-  }, [models, total]);
+  }, [interactive, models, total]);
 
   /** Smoothly animate the continuous runway track to a target look index */
   const animateToIndex = useCallback(
@@ -391,6 +395,7 @@ export function ShowroomRunway({
 
   // Listen to shared-element flight lifecycle events so runway twin hides ONLY after flight layer is visible
   useEffect(() => {
+    if (!interactive) return;
     const onFlightStarted = (ev: Event) => {
       const detail = (ev as CustomEvent<{ modelId?: string }>).detail;
       const idx = detail?.modelId
@@ -421,7 +426,7 @@ export function ShowroomRunway({
       window.removeEventListener("mayra:flight-settled", onFlightSettled);
       window.removeEventListener("mayra:flight-cancelled", onFlightCancelled);
     };
-  }, [models, onCategorySelect, renderFrame]);
+  }, [interactive, models, onCategorySelect, renderFrame]);
 
   // Staggered entrance for top-left related clothing panel & right outfit panel
   useEffect(() => {
@@ -592,6 +597,7 @@ export function ShowroomRunway({
 
   // Keyboard navigation
   useEffect(() => {
+    if (!interactive) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (dimmed) return;
       if (e.key === "Escape" && isFocused) {
@@ -604,12 +610,12 @@ export function ShowroomRunway({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [dimmed, exitSpotlight, isFocused, stepBy]);
+  }, [dimmed, exitSpotlight, interactive, isFocused, stepBy]);
 
   // Horizontal wheel / trackpad gesture steps runway without blocking vertical page scroll
   const handleWheel = useCallback(
     (e: React.WheelEvent<HTMLElement>) => {
-      if (dimmed || isFocused) return;
+      if (!interactive || dimmed || isFocused) return;
       // Preserve natural vertical page scrolling down to storefront sections below the hero
       if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
       const now = performance.now();
@@ -618,13 +624,13 @@ export function ShowroomRunway({
       wheelLockRef.current = now;
       stepBy(e.deltaX > 0 ? 1 : -1);
     },
-    [dimmed, isFocused, stepBy],
+    [dimmed, interactive, isFocused, stepBy],
   );
 
   // Tactile pointer / touch drag scrubbing with smooth settle on release
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
-      if (dimmed || isFocused || e.button !== 0) return;
+      if (!interactive || dimmed || isFocused || e.button !== 0) return;
       // Ignore drags starting on buttons/links
       const target = e.target as HTMLElement;
       if (target.closest("button, a")) return;
@@ -729,24 +735,34 @@ export function ShowroomRunway({
                 ref={(el) => {
                   itemRefs.current[idx] = el;
                 }}
-                onClick={() => handleModelClick(idx)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleModelClick(idx);
-                  }
-                }}
-                role="button"
-                tabIndex={isNear && !dimmed ? 0 : -1}
-                aria-label={
-                  isCenter
-                    ? isFocused
-                      ? `Close spotlight for ${model.outfitName}`
-                      : `Inspect ${model.outfitName}`
-                    : `Select ${model.outfitName}`
+                onClick={interactive ? () => handleModelClick(idx) : undefined}
+                onKeyDown={
+                  interactive
+                    ? (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleModelClick(idx);
+                        }
+                      }
+                    : undefined
                 }
-                aria-pressed={isCenter && isFocused}
-                className="group absolute bottom-[2.2svh] left-1/2 aspect-[2/3] h-[clamp(225px,46svh,420px)] origin-bottom cursor-pointer select-none will-change-[transform,opacity] focus:outline-none sm:h-[clamp(320px,58svh,540px)] lg:left-[60%] lg:h-[clamp(340px,67svh,640px)]"
+                role={interactive ? "button" : undefined}
+                tabIndex={interactive && isNear && !dimmed ? 0 : -1}
+                aria-label={
+                  interactive
+                    ? isCenter
+                      ? isFocused
+                        ? `Close spotlight for ${model.outfitName}`
+                        : `Inspect ${model.outfitName}`
+                      : `Select ${model.outfitName}`
+                    : undefined
+                }
+                aria-pressed={interactive ? isCenter && isFocused : undefined}
+                className={`group absolute bottom-[2.2svh] left-1/2 aspect-[2/3] h-[clamp(225px,46svh,420px)] origin-bottom select-none will-change-[transform,opacity] focus:outline-none sm:h-[clamp(320px,58svh,540px)] lg:h-[clamp(340px,67svh,640px)] ${
+                  interactive
+                    ? "cursor-pointer lg:left-[60%]"
+                    : "pointer-events-none cursor-default"
+                }`}
               >
                 {/* Grounded soft elliptical showroom floor shadow */}
                 <div
@@ -787,7 +803,7 @@ export function ShowroomRunway({
                 />
 
                 {/* Interactive numbered garment hotspot pins (only in Focus Spotlight mode) */}
-                {isCenter && isFocused && !dimmed && (
+                {interactive && isCenter && isFocused && !dimmed && (
                   <div
                     className="pointer-events-none absolute inset-0 z-20"
                     onClick={(e) => e.stopPropagation()}
@@ -875,15 +891,17 @@ export function ShowroomRunway({
       )}
 
       {/* Subtle interaction hint aligned right */}
-      <div
-        className={`pointer-events-none absolute inset-x-0 bottom-[3.6svh] z-30 flex items-center justify-end px-[5vw] transition-opacity duration-500 lg:bottom-[2.2svh] ${
-          dimmed ? "opacity-0" : "opacity-100"
-        }`}
-      >
-        <p className="hidden text-[10px] font-medium uppercase tracking-[0.2em] text-slate-500/80 md:block">
-          {isFocused ? "Tap × or Esc to return" : "Drag, scroll or click look"}
-        </p>
-      </div>
+      {interactive && (
+        <div
+          className={`pointer-events-none absolute inset-x-0 bottom-[3.6svh] z-30 flex items-center justify-end px-[5vw] transition-opacity duration-500 lg:bottom-[2.2svh] ${
+            dimmed ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          <p className="hidden text-[10px] font-medium uppercase tracking-[0.2em] text-slate-500/80 md:block">
+            {isFocused ? "Tap × or Esc to return" : "Drag, scroll or click look"}
+          </p>
+        </div>
+      )}
     </section>
   );
 }
