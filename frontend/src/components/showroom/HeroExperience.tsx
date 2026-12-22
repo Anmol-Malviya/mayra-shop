@@ -1,7 +1,14 @@
 "use client";
 
-import { ShowroomRunway } from "@/components/showroom/ShowroomRunway";
+import { useMemo } from "react";
+import type { Category } from "@/lib/types";
+import {
+  ShowroomRunway,
+  type CategorySelectionPayload,
+} from "@/components/showroom/ShowroomRunway";
+import { HeroCategoryStrip } from "@/components/showroom/HeroCategoryStrip";
 import { SHOWROOM_MODELS } from "@/data/showroomModels";
+import { resolveHeroCategories } from "@/data/heroCategories";
 
 export interface CategoryOverviewStats {
   totalProducts: number;
@@ -10,17 +17,23 @@ export interface CategoryOverviewStats {
 }
 
 interface HeroExperienceProps {
-  selectedCategory?: { slug: string; label: string } | null;
+  categories?: Category[];
+  selectedCategory?: CategorySelectionPayload | null;
   categoryOverview?: CategoryOverviewStats | null;
-  onCategorySelect?: (category: { slug: string; label: string } | null) => void;
+  onCategorySelect?: (category: CategorySelectionPayload | null) => void;
 }
 
 export function HeroExperience({
+  categories = [],
   selectedCategory = null,
   categoryOverview = null,
   onCategorySelect,
 }: HeroExperienceProps) {
   const isLookFocused = Boolean(selectedCategory);
+  const heroCategories = useMemo(
+    () => resolveHeroCategories(categories),
+    [categories],
+  );
 
   return (
     <ShowroomRunway
@@ -60,6 +73,18 @@ export function HeroExperience({
           </h1>
         </div>
       </div>
+
+      {!isLookFocused && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30">
+          <HeroCategoryStrip
+            categories={heroCategories}
+            selectedSlug={selectedCategory?.slug ?? null}
+            onSelect={(cat) =>
+              onCategorySelect?.({ slug: cat.slug, label: cat.name })
+            }
+          />
+        </div>
+      )}
 
       <style>{`
         @keyframes cardPopIn { from { opacity: 0; transform: translateY(28px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
