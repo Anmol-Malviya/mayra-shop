@@ -535,15 +535,8 @@ export function CategoryProductSection({
           onCategorySelect={() => {
             catalogueGridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
-          className="!h-[clamp(320px,54svh,490px)] sm:!h-[clamp(420px,66svh,610px)] lg:!h-[clamp(440px,74svh,700px)] bg-cover bg-center bg-no-repeat"
-        >
-          <img
-            src="/hero-bg-royal.jpg"
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover opacity-100"
-          />
-        </ShowroomRunway>
+          className="!h-[clamp(320px,54svh,490px)] bg-white sm:!h-[clamp(420px,66svh,610px)] lg:!h-[clamp(440px,74svh,700px)]"
+        />
       </div>
 
       {/* 3. PRODUCT COLLECTION */}
