@@ -237,15 +237,15 @@ export function ProductForm({
     const res =
       mode === "create"
         ? await adminApi<{ _id: string }>("/admin/products", {
-            method: "POST",
-            token,
-            body: payload,
-          })
+          method: "POST",
+          token,
+          body: payload,
+        })
         : await adminApi<{ _id: string }>(`/admin/products/${initial?._id}`, {
-            method: "PATCH",
-            token,
-            body: payload,
-          });
+          method: "PATCH",
+          token,
+          body: payload,
+        });
 
     setSaving(false);
     if (!res.ok) {
@@ -293,7 +293,7 @@ export function ProductForm({
               <Field label="Slug" required hint="Lowercase URL segment (a-z, 0-9, -)">
                 <input
                   required
-                  pattern="^[a-z0-9-]+$"
+                  pattern="^[a-z0-9\-]+$"
                   className={inputCls}
                   value={form.slug}
                   onChange={(e) => setField("slug", e.target.value.toLowerCase())}
@@ -408,9 +408,8 @@ export function ProductForm({
                 {form.images.map((img, idx) => (
                   <div
                     key={`${img.url}-${idx}`}
-                    className={`overflow-hidden rounded-xl border p-2 ${
-                      img.isPrimary ? "border-mayra-orange bg-[#FFF8F2]" : "border-[#EAE1D8]"
-                    }`}
+                    className={`overflow-hidden rounded-xl border p-2 ${img.isPrimary ? "border-mayra-orange bg-[#FFF8F2]" : "border-[#EAE1D8]"
+                      }`}
                   >
                     <img
                       src={img.url}
@@ -434,9 +433,8 @@ export function ProductForm({
                       <button
                         type="button"
                         onClick={() => setPrimaryImage(idx)}
-                        className={`font-medium ${
-                          img.isPrimary ? "text-mayra-orange" : "text-stone-500 hover:text-[#141414]"
-                        }`}
+                        className={`font-medium ${img.isPrimary ? "text-mayra-orange" : "text-stone-500 hover:text-[#141414]"
+                          }`}
                       >
                         {img.isPrimary ? "Primary" : "Set Primary"}
                       </button>

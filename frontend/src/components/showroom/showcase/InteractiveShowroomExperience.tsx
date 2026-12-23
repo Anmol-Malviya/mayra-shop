@@ -227,30 +227,8 @@ export function InteractiveShowroomExperience() {
   }, [isTransitioning, selectedModel, cleanupFlip]);
 
   // Direct URL / refresh support for /?model=<id>
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const modelId = params.get("model");
-    if (!modelId) return;
-
-    fetch("/api/models", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((data) => {
-        if (!Array.isArray(data.models)) return;
-        const found = data.models.find((m: FashionModel) => m.id === modelId);
-        if (found) {
-          setSelectedModel(found);
-          setDetailImageVisible(true);
-          requestAnimationFrame(() => {
-            const el = document.getElementById("product-detail-section");
-            if (el) {
-              const top = el.getBoundingClientRect().top + window.scrollY - 72;
-              window.scrollTo({ top, behavior: "smooth" });
-            }
-          });
-        }
-      })
-      .catch(() => {});
-  }, []);
+  // Deep-link support (?model=...) relies on server-provided initial models;
+  // dead /api/models fetch removed (no backend or App Router endpoint exists).
 
   // Browser Back button support
   useEffect(() => {

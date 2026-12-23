@@ -499,7 +499,7 @@ async function run() {
   }
 
   await mongoose.connect(uri);
-  console.log("Connected to MongoDB");
+  process.stdout.write("Connected to MongoDB\n");
 
   for (const cat of categories) {
     await CategoryModel.updateOne({ slug: cat.slug }, { $set: cat }, { upsert: true });
@@ -511,7 +511,7 @@ async function run() {
     await ProductModel.updateOne({ slug: prod.slug }, { $set: prod }, { upsert: true });
   }
 
-  console.log(`Seeded ${categories.length} categories, ${collections.length} collections, ${products.length} products.`);
+  process.stdout.write(`Seeded ${categories.length} categories, ${collections.length} collections, ${products.length} products.\n`);
   await mongoose.disconnect();
 }
 

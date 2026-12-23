@@ -245,7 +245,7 @@ export default function AdminCategoriesPage() {
             <div className="mt-4 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Slug" required>
-                  <input required pattern="^[a-z0-9-]+$" className={inputCls} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} />
+                  <input required pattern="^[a-z0-9\-]+$" className={inputCls} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} />
                 </Field>
                 <Field label="Image URL">
                   <input type="url" className={inputCls} value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} />

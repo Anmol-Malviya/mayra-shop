@@ -82,40 +82,8 @@ export function FashionShowcase({
     return () => mq.removeEventListener("change", handler);
   }, []);
 
-  // Poll active models & garments from MongoDB
-  useEffect(() => {
-    if (previewModels || refreshIntervalMs <= 0) return;
-
-    let cancelled = false;
-    const fetchAll = async () => {
-      try {
-        const [modelsRes, garmentsRes] = await Promise.all([
-          fetch("/api/models", { cache: "no-store" }),
-          fetch("/api/garments", { cache: "no-store" }),
-        ]);
-        if (!cancelled && modelsRes.ok) {
-          const data = await modelsRes.json();
-          if (Array.isArray(data.models)) setModels(data.models);
-        }
-        if (!cancelled && garmentsRes.ok) {
-          const gData = await garmentsRes.json();
-          if (Array.isArray(gData.garments)) setGarments(gData.garments);
-        }
-      } catch {
-        // Keep current assets on transient network error
-      }
-    };
-
-    if (initialModels.length === 0) {
-      fetchAll();
-    }
-
-    const id = window.setInterval(fetchAll, refreshIntervalMs);
-    return () => {
-      cancelled = true;
-      window.clearInterval(id);
-    };
-  }, [previewModels, refreshIntervalMs, initialModels.length]);
+  // Showroom uses initialModels/initialGarments props directly;
+  // polling against non-existent /api/models and /api/garments removed.
 
   // Subtle GSAP fabric sway for Layer 2 Background Garments
   useEffect(() => {

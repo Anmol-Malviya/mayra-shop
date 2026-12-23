@@ -206,7 +206,7 @@ export default function AdminCollectionsPage() {
               <input required className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </Field>
             <Field label="Slug" required>
-              <input required pattern="^[a-z0-9-]+$" className={inputCls} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} />
+              <input required pattern="^[a-z0-9\-]+$" className={inputCls} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} />
             </Field>
           </div>
           <Field label="Description">
