@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { Plus, Trash2 } from "lucide-react";
@@ -118,6 +118,18 @@ export function ProductForm({
   const [colorsText, setColorsText] = useState((initial?.colors ?? []).join(", "));
   const [newImgUrl, setNewImgUrl] = useState("");
   const [saving, setSaving] = useState(false);
+  const [categories, setCategories] = useState<{ _id: string; name: string; slug: string }[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    adminApi<{ _id: string; name: string; slug: string }[]>("/categories").then((res) => {
+      if (!active || !res.ok || !Array.isArray(res.data)) return;
+      setCategories(res.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const setField = <K extends keyof ProductFormData>(key: K, value: ProductFormData[K]) => {
@@ -201,8 +213,8 @@ export function ProductForm({
         reservedQuantity: Number(v.reservedQuantity ?? 0),
         isActive: Boolean(v.isActive),
       })),
-      sizes: sizesText.split(",").map((s) => s.trim()).filter(Boolean),
-      colors: colorsText.split(",").map((s) => s.trim()).filter(Boolean),
+      sizes: Array.from(new Set(form.variants.map((v) => v.size.trim()).filter(Boolean))),
+      colors: Array.from(new Set(form.variants.map((v) => v.color.trim()).filter(Boolean))),
       fabric: form.fabric?.trim() || undefined,
       careInstructions: form.careInstructions?.trim() || undefined,
       highlights: highlightsText.split("\n").map((s) => s.trim()).filter(Boolean),
@@ -297,14 +309,34 @@ export function ProductForm({
                   placeholder="MYR-SHW-004"
                 />
               </Field>
-              <Field label="Category Slug" required>
-                <input
+              <Field label="Category" required>
+                <select
                   required
                   className={inputCls}
                   value={form.categorySlug}
-                  onChange={(e) => setField("categorySlug", e.target.value.toLowerCase())}
-                  placeholder="sherwanis"
-                />
+                  onChange={(e) => {
+                    const slug = e.target.value;
+                    setForm((prev) => {
+                      const prefix = slug ? slug.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase() : "PRD";
+                      const autoSku =
+                        mode === "create" && !prev.sku
+                          ? `MYR-${prefix}-${Math.floor(100 + Math.random() * 900)}`
+                          : prev.sku;
+                      return { ...prev, categorySlug: slug, sku: autoSku };
+                    });
+                  }}
+                >
+                  <option value="">Select a category...</option>
+                  {categories.map((cat) => (
+                    <option key={cat._id} value={cat.slug}>
+                      {cat.name}
+                    </option>
+                  ))}
+                  {form.categorySlug &&
+                    !categories.some((c) => c.slug === form.categorySlug) && (
+                      <option value={form.categorySlug}>{form.categorySlug}</option>
+                    )}
+                </select>
               </Field>
             </div>
 
@@ -359,7 +391,7 @@ export function ProductForm({
                 <h2 className="text-sm font-semibold uppercase tracking-[0.1em] text-[#141414]">
                   Media Gallery
                 </h2>
-                <p className="text-xs text-stone-500">Signed Cloudinary upload or HTTPS image URL</p>
+                <p className="text-xs text-stone-500">Signed Cloudinary upload</p>
               </div>
               <CloudinaryUploader
                 folder="mayra-ethnic/products"
@@ -369,27 +401,6 @@ export function ProductForm({
                 }}
                 onError={(msg) => setFeedback({ type: "err", text: msg })}
               />
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2 sm:flex-nowrap">
-              <input
-                type="url"
-                placeholder="https://res.cloudinary.com/..."
-                value={newImgUrl}
-                onChange={(e) => setNewImgUrl(e.target.value)}
-                className={inputCls}
-              />
-              <button
-                type="button"
-                className={btnSecondaryCls}
-                onClick={() => {
-                  addImage(newImgUrl);
-                  setNewImgUrl("");
-                }}
-              >
-                <Plus className="h-4 w-4" />
-                Add URL
-              </button>
             </div>
 
             {form.images.length > 0 && (
@@ -561,51 +572,6 @@ export function ProductForm({
               </div>
             )}
           </Card>
-
-          <Card className="p-4 sm:p-6">
-            <h2 className="text-sm font-semibold uppercase tracking-[0.1em] text-[#141414]">
-              SEO Metadata
-            </h2>
-            <div className="mt-4 space-y-3">
-              <Field label="SEO Title" hint="Max 70 characters">
-                <input
-                  maxLength={70}
-                  className={inputCls}
-                  value={form.seo?.title ?? ""}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, seo: { ...prev.seo, title: e.target.value } }))
-                  }
-                />
-              </Field>
-              <Field label="Meta Description" hint="Max 170 characters">
-                <textarea
-                  rows={2}
-                  maxLength={170}
-                  className={inputCls}
-                  value={form.seo?.description ?? ""}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      seo: { ...prev.seo, description: e.target.value },
-                    }))
-                  }
-                />
-              </Field>
-              <Field label="Canonical URL">
-                <input
-                  type="url"
-                  className={inputCls}
-                  value={form.seo?.canonicalUrl ?? ""}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      seo: { ...prev.seo, canonicalUrl: e.target.value },
-                    }))
-                  }
-                />
-              </Field>
-            </div>
-          </Card>
         </div>
 
         <div className="space-y-6 lg:col-span-4">
@@ -720,22 +686,6 @@ export function ProductForm({
                   value={collectionsText}
                   onChange={(e) => setCollectionsText(e.target.value)}
                   placeholder="royal-wedding, festive-edit"
-                />
-              </Field>
-              <Field label="Sizes" hint="Comma-separated">
-                <input
-                  className={inputCls}
-                  value={sizesText}
-                  onChange={(e) => setSizesText(e.target.value)}
-                  placeholder="S, M, L, XL"
-                />
-              </Field>
-              <Field label="Colors" hint="Comma-separated">
-                <input
-                  className={inputCls}
-                  value={colorsText}
-                  onChange={(e) => setColorsText(e.target.value)}
-                  placeholder="Ivory, Maroon"
                 />
               </Field>
               <Field label="Tags" hint="Comma-separated">

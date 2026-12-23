@@ -452,9 +452,26 @@ export function CategoryProductSection({
     >
       {flyPortal}
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Compact Heading Bar: Back + Thumbnail Model + Title + Actions */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#EAE1D8] pb-4">
+      <div className="relative w-full overflow-hidden border-b border-[#EAE1D8]">
+        {/* Continuous background covering heading bar + runway */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        >
+          <img
+            src="/category-runway-bg.webp"
+            alt=""
+            loading="eager"
+            decoding="async"
+            className="h-full w-full object-cover object-[center_72%]"
+          />
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white/75 via-white/40 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white/80 to-transparent" />
+        </div>
+
+        <div className="relative z-10 mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
+          {/* Compact Heading Bar: Back + Thumbnail Model + Title + Actions */}
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-4 pb-2">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <button
               type="button"
@@ -527,20 +544,51 @@ export function CategoryProductSection({
       {/* 2. INTERACTIVE RUNWAY SECTION (Strictly between Category Showcase and Product Collection) */}
       <div
         aria-label="Showroom Runway Showcase"
-        className="my-4 w-full overflow-hidden border-y border-[#EAE1D8] sm:my-5"
+        className="relative z-10 w-full overflow-hidden"
       >
         <ShowroomRunway
-          models={SHOWROOM_MODELS}
+          models={
+            products.length > 0
+              ? products.map((p) => {
+                  const imgUrl = p.images?.[0]?.url || "/mens-sherwani-ivory.jpg";
+                  const price = p.salePrice ?? p.basePrice;
+                  const formattedPrice = `INR ${Math.round(price).toLocaleString("en-IN")}`;
+                  return {
+                    id: p._id,
+                    name: p.name,
+                    image: imgUrl,
+                    outfitName: p.name,
+                    categoryLabel,
+                    categorySlug: p.categorySlug || categorySlug,
+                    description:
+                      p.description || `${categoryLabel} collection piece from MAYRA ETHNIC.`,
+                    productId: p._id,
+                    hotspots: [],
+                    relatedItems: [
+                      {
+                        id: p._id,
+                        name: p.name,
+                        pieceType: categoryLabel,
+                        price: formattedPrice,
+                        image: imgUrl,
+                        href: `/product/${encodeURIComponent(p.slug)}`,
+                      },
+                    ],
+                  };
+                })
+              : SHOWROOM_MODELS
+          }
           interactive={true}
           onCategorySelect={() => {
             catalogueGridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
-          className="!h-[clamp(320px,54svh,490px)] bg-white sm:!h-[clamp(420px,66svh,610px)] lg:!h-[clamp(440px,74svh,700px)]"
+          className="!h-[clamp(320px,54svh,490px)] bg-transparent sm:!h-[clamp(420px,66svh,610px)] lg:!h-[clamp(440px,74svh,700px)]"
         />
+      </div>
       </div>
 
       {/* 3. PRODUCT COLLECTION */}
-      <div ref={catalogueGridRef} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div ref={catalogueGridRef} className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8">
         <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-mayra-orange">
@@ -567,7 +615,7 @@ export function CategoryProductSection({
             <button
               type="button"
               onClick={handleAnimatedExit}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#EAE1D8] bg-[#FAF6F1] px-3.5 py-2 text-xs font-semibold text-[#171412] transition hover:border-mayra-orange hover:text-mayra-orange"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 transition hover:border-slate-900 hover:text-slate-900"
             >
               <X className="h-3.5 w-3.5" />
               Back to Categories
@@ -583,7 +631,7 @@ export function CategoryProductSection({
                 value={selectedColor}
                 onChange={(e) => setSelectedColor(e.target.value)}
                 aria-label="Filter by colour"
-                className="w-full rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 focus:border-mayra-orange focus:outline-none sm:w-auto"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 focus:border-[#FF5500] focus:outline-none sm:w-auto"
               >
                 <option value="">All Colours</option>
                 {availableColors.map((color) => (
@@ -599,7 +647,7 @@ export function CategoryProductSection({
                 value={selectedFabric}
                 onChange={(e) => setSelectedFabric(e.target.value)}
                 aria-label="Filter by fabric"
-                className="w-full rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 focus:border-mayra-orange focus:outline-none sm:w-auto"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 focus:border-[#FF5500] focus:outline-none sm:w-auto"
               >
                 <option value="">All Fabrics</option>
                 {availableFabrics.map((fabric) => (
@@ -639,9 +687,9 @@ export function CategoryProductSection({
 
         {/* Product Grid */}
         {loading && filteredProducts.length === 0 ? (
-          <div className="mt-8 grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-slate-100" />
+          <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="aspect-[3/4] animate-pulse rounded-xl bg-slate-100" />
             ))}
           </div>
         ) : filteredProducts.length === 0 ? (
@@ -670,7 +718,7 @@ export function CategoryProductSection({
             )}
           </div>
         ) : (
-          <div className="mt-8 grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
             {filteredProducts.map((product) => (
               <ProductCard key={product._id} product={product} />
             ))}

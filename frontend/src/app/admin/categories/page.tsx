@@ -190,55 +190,94 @@ export default function AdminCategoriesPage() {
 
       <Modal open={modalOpen} title={editing ? `Edit ${editing.name}` : "New Category"} onClose={() => setModalOpen(false)}>
         <form onSubmit={handleSave} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Name" required>
-              <input required className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            </Field>
-            <Field label="Slug" required>
-              <input required pattern="^[a-z0-9-]+$" className={inputCls} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} />
-            </Field>
-          </div>
-          <Field label="Description">
-            <textarea rows={2} className={inputCls} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          </Field>
-          <div className="space-y-2">
-            <Field label="Image URL">
-              <input type="url" className={inputCls} value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} />
-            </Field>
-            <CloudinaryUploader
-              folder="mayra-ethnic/categories"
-              label="Upload Category Image"
-              onUploaded={({ url }) => setForm((f) => ({ ...f, imageUrl: url }))}
-              onError={(msg) => setFeedback({ type: "err", text: msg })}
-            />
-          </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Parent Category">
-              <select className={inputCls} value={form.parentId} onChange={(e) => setForm({ ...form, parentId: e.target.value })}>
-                <option value="">None (Root)</option>
-                {items.filter((c) => c._id !== editing?._id).map((c) => (
-                  <option key={c._id} value={c._id}>{c.name}</option>
-                ))}
-              </select>
-            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Category Name" required>
+                <input
+                  required
+                  placeholder="e.g. Sherwanis"
+                  className={inputCls}
+                  value={form.name}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    const autoSlug = name
+                      .toLowerCase()
+                      .trim()
+                      .replace(/[^a-z0-9\s-]/g, "")
+                      .replace(/\s+/g, "-")
+                      .replace(/-+/g, "-");
+                    setForm((f) => ({
+                      ...f,
+                      name,
+                      slug: editing ? f.slug : autoSlug,
+                    }));
+                  }}
+                />
+              </Field>
+            </div>
             <Field label="Status">
               <select className={inputCls} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as "active" | "inactive" })}>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </select>
             </Field>
-            <Field label="Display Order">
-              <input type="number" className={inputCls} value={form.displayOrder} onChange={(e) => setForm({ ...form, displayOrder: Number(e.target.value) })} />
-            </Field>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="SEO Title">
-              <input maxLength={70} className={inputCls} value={form.seoTitle} onChange={(e) => setForm({ ...form, seoTitle: e.target.value })} />
-            </Field>
-            <Field label="SEO Description">
-              <input maxLength={170} className={inputCls} value={form.seoDescription} onChange={(e) => setForm({ ...form, seoDescription: e.target.value })} />
-            </Field>
+
+          <div className="space-y-2">
+            <CloudinaryUploader
+              folder="mayra-ethnic/categories"
+              label="Upload Category Image"
+              onUploaded={({ url }) => setForm((f) => ({ ...f, imageUrl: url }))}
+              onError={(msg) => setFeedback({ type: "err", text: msg })}
+            />
+            {form.imageUrl && (
+              <div className="flex items-center gap-3 rounded-lg border border-stone-200 bg-stone-50 p-2">
+                <img src={form.imageUrl} alt="Preview" className="h-12 w-12 rounded-md object-cover" />
+                <span className="truncate text-xs text-stone-500">{form.imageUrl}</span>
+              </div>
+            )}
           </div>
+
+          <details className="rounded-lg border border-stone-200 bg-stone-50/60 p-3">
+            <summary className="cursor-pointer text-xs font-medium text-stone-600 select-none">
+              Advanced options (Slug, Description, Parent, SEO)
+            </summary>
+            <div className="mt-4 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Slug" required>
+                  <input required pattern="^[a-z0-9-]+$" className={inputCls} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} />
+                </Field>
+                <Field label="Image URL">
+                  <input type="url" className={inputCls} value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} />
+                </Field>
+              </div>
+              <Field label="Description">
+                <textarea rows={2} className={inputCls} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Parent Category">
+                  <select className={inputCls} value={form.parentId} onChange={(e) => setForm({ ...form, parentId: e.target.value })}>
+                    <option value="">None (Root)</option>
+                    {items.filter((c) => c._id !== editing?._id).map((c) => (
+                      <option key={c._id} value={c._id}>{c.name}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Display Order">
+                  <input type="number" className={inputCls} value={form.displayOrder} onChange={(e) => setForm({ ...form, displayOrder: Number(e.target.value) })} />
+                </Field>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="SEO Title">
+                  <input maxLength={70} className={inputCls} value={form.seoTitle} onChange={(e) => setForm({ ...form, seoTitle: e.target.value })} />
+                </Field>
+                <Field label="SEO Description">
+                  <input maxLength={170} className={inputCls} value={form.seoDescription} onChange={(e) => setForm({ ...form, seoDescription: e.target.value })} />
+                </Field>
+              </div>
+            </div>
+          </details>
+
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setModalOpen(false)} className={btnSecondaryCls}>Cancel</button>
             <button type="submit" disabled={saving} className={btnPrimaryCls}>{saving ? "Saving..." : "Save Category"}</button>
