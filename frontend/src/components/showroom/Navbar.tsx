@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { SignInButton, useAuth } from "@clerk/nextjs";
+import { ProfileMenu } from "@/components/shared/ProfileMenu";
 import { Menu, Search, ShoppingBag, X } from "lucide-react";
 
 export function Navbar() {
@@ -85,7 +86,7 @@ export function Navbar() {
               </button>
             </SignInButton>
           )}
-          {isLoaded && isSignedIn && <UserButton />}
+          {isLoaded && isSignedIn && <ProfileMenu variant="dark" />}
         </div>
       </div>
 

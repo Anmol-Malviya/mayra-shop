@@ -3,6 +3,7 @@ import { Navbar } from "@/components/showroom/Navbar";
 
 export default function AccountPage() {
   const links = [
+    { href: "/account/profile", label: "Profile Management" },
     { href: "/account/orders", label: "Orders & Tracking" },
     { href: "/account/wishlist", label: "Wishlist" },
     { href: "/account/addresses", label: "Saved Addresses" },

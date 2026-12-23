@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { SignInButton, useAuth } from "@clerk/nextjs";
+import { ProfileMenu } from "@/components/shared/ProfileMenu";
 import { Menu, ShoppingBag, X } from "lucide-react";
 import gsap from "gsap";
 
@@ -237,9 +238,7 @@ export function HomeNavbar() {
                   </SignInButton>
                 )}
                 {isLoaded && isSignedIn && (
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full ring-2 ring-[#fb4d00]/30">
-                    <UserButton />
-                  </div>
+                  <ProfileMenu variant="light" />
                 )}
               </div>
             </nav>

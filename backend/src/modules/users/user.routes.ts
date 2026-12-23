@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { Router } from "express";
 import { z } from "zod";
+import { createClerkClient } from "@clerk/backend";
+import { env } from "../../config/env.js";
 import { requireAuth, type AuthUser } from "../../middleware/auth.js";
 import { requirePermission } from "../../middleware/rbac.js";
 import { validate } from "../../middleware/validate.js";
@@ -45,13 +47,47 @@ function escapeRegex(input: string): string {
 // --- Authenticated Customer / User routes (/api/v1/users) ---
 userRouter.use(requireAuth);
 
+async function ensureUserRecord(clerkUserId: string) {
+  let user = await UserModel.findOne({ clerkUserId }).lean();
+  if (user) return user;
+
+  let email = `${clerkUserId}@placeholder.local`;
+  let name: string | undefined;
+  let avatar: string | undefined;
+
+  if (env.CLERK_SECRET_KEY) {
+    try {
+      const clerk = createClerkClient({ secretKey: env.CLERK_SECRET_KEY });
+      const cu = await clerk.users.getUser(clerkUserId);
+      email = cu.emailAddresses?.[0]?.emailAddress?.toLowerCase() ?? email;
+      name = [cu.firstName, cu.lastName].filter(Boolean).join(" ") || cu.username || undefined;
+      avatar = cu.imageUrl || undefined;
+    } catch {
+      // Fallback to placeholder email if Clerk lookup fails
+    }
+  }
+
+  user = await UserModel.findOneAndUpdate(
+    { clerkUserId },
+    {
+      $setOnInsert: {
+        clerkUserId,
+        email,
+        name,
+        avatar,
+        status: "active",
+      },
+    },
+    { upsert: true, new: true },
+  ).lean();
+
+  return user;
+}
+
 userRouter.get("/me", async (_req, res, next) => {
   try {
     const authUser = res.locals.authUser as AuthUser;
-    const user = await UserModel.findOne({ clerkUserId: authUser.clerkId }).lean();
-    if (!user) {
-      throw new ApiError(404, "USER_NOT_FOUND", "User profile not found.");
-    }
+    const user = await ensureUserRecord(authUser.clerkId);
     sendSuccess(res, {
       ...user,
       role: authUser.role,
@@ -64,6 +100,7 @@ userRouter.get("/me", async (_req, res, next) => {
 userRouter.patch("/me", validate(updateMeSchema), async (req, res, next) => {
   try {
     const authUser = res.locals.authUser as AuthUser;
+    await ensureUserRecord(authUser.clerkId);
     const allowed: Record<string, unknown> = {};
     if (req.body.name !== undefined) allowed.name = req.body.name;
     if (req.body.phone !== undefined) allowed.phone = req.body.phone;

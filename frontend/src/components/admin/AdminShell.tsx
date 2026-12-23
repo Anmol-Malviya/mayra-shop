@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { SignInButton, useAuth } from "@clerk/nextjs";
+import { ProfileMenu } from "@/components/shared/ProfileMenu";
 import {
   ArrowUpRight,
   BarChart3,
@@ -382,7 +383,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               Storefront
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
-            <UserButton />
+            <ProfileMenu variant="light" />
           </div>
         </header>
 
