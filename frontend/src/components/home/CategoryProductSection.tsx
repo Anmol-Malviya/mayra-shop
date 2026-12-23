@@ -571,7 +571,7 @@ export function CategoryProductSection({
                         pieceType: categoryLabel,
                         price: formattedPrice,
                         image: imgUrl,
-                        href: `/product/${encodeURIComponent(p.slug)}`,
+                        href: `/shop/${encodeURIComponent(p.slug)}`,
                       },
                     ],
                   };

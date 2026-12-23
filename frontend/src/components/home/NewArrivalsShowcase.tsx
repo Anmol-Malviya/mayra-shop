@@ -27,7 +27,7 @@ export function NewArrivalsShowcase({ products }: NewArrivalsShowcaseProps) {
         src: product.images?.[0]?.url || "/mens-sherwani-ivory.jpg",
         title: product.name,
         desc: `${categoryText} · ${formatPrice(price)}`,
-        href: `/product/${encodeURIComponent(product.slug)}`,
+        href: `/shop/${encodeURIComponent(product.slug)}`,
       };
     });
   }, [products]);

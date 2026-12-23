@@ -42,7 +42,7 @@ function AsymmetricProductCard({
     const isImageRight = layout === "wide-right";
     return (
       <Link
-        href={`/product/${encodeURIComponent(product.slug)}`}
+        href={`/shop/${encodeURIComponent(product.slug)}`}
         className={`group flex flex-col overflow-hidden rounded-xl border border-slate-200/75 bg-white shadow-[0_6px_24px_rgb(0,0,0,0.03)] transition-all duration-300 hover:border-slate-300 hover:shadow-[0_12px_32px_rgb(0,0,0,0.06)] sm:col-span-2 sm:flex-row ${
           isImageRight ? "lg:col-span-3" : "lg:col-span-2"
         }`}
@@ -119,7 +119,7 @@ function AsymmetricProductCard({
   const isShort = layout === "vertical-short";
   return (
     <Link
-      href={`/product/${encodeURIComponent(product.slug)}`}
+      href={`/shop/${encodeURIComponent(product.slug)}`}
       className={`group flex flex-col overflow-hidden rounded-xl border border-slate-200/75 bg-white shadow-[0_6px_24px_rgb(0,0,0,0.03)] transition-all duration-300 hover:border-slate-300 hover:shadow-[0_12px_32px_rgb(0,0,0,0.06)] lg:col-span-1 ${
         isShort ? "lg:self-end" : "lg:self-start"
       }`}
