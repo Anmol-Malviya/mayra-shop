@@ -88,9 +88,9 @@ export function ShowroomRunway({
     dimMix: dimmed ? 1 : 0,
     introMix: 0,
   });
-  // Continuous autoplay refs (never permanently disabled by user interaction)
-  const AUTO_RUNWAY_SPEED = 0.38; // looks per second (~2.63s per look, ~18.4s seamless full cycle)
-  const autoSpeedMixRef = useRef(1);
+  // Stepped editorial autoplay timing: 0.85s silky glide, 2.2s calm pause on each look
+  const AUTO_SCROLL_DURATION = 0.85;
+  const AUTO_STAND_DURATION = 2.2;
   const resumeAtRef = useRef(0);
   const lastReportedIndexRef = useRef(0);
   const widthRef = useRef(1440);
@@ -273,7 +273,6 @@ export function ShowroomRunway({
       setActiveHotspotId(null);
 
       // Pause autoplay briefly during manual glide, then seamlessly resume infinite loop
-      autoSpeedMixRef.current = 0;
       resumeAtRef.current = performance.now() + 1400;
 
       posTweenRef.current?.kill();
@@ -330,48 +329,89 @@ export function ShowroomRunway({
     resumeAtRef.current = performance.now() + 750;
   }, [onCategorySelect, selectedCategory]);
 
+  const launchModelFlight = useCallback(
+    (idx: number) => {
+      const clickedModel = models[idx];
+      if (!clickedModel) return;
+      const imgEl = sharpRefs.current[idx] ?? itemRefs.current[idx];
+      const rect = imgEl?.getBoundingClientRect();
+      const isValidVisibleRect =
+        rect &&
+        rect.width > 24 &&
+        rect.height > 24 &&
+        rect.right > 0 &&
+        rect.left < window.innerWidth;
+      const fromRect = isValidVisibleRect
+        ? {
+            left: rect.left,
+            top: rect.top,
+            width: rect.width,
+            height: rect.height,
+          }
+        : null;
+      // Freeze runway track at exact current pos while flight initializes, keeping original model visible until handoff event
+      posTweenRef.current?.kill();
+      animStateRef.current.goalPos = animStateRef.current.pos;
+      activeIndexRef.current = idx;
+      setActiveIndex(idx);
+      setActiveHotspotId(null);
+      setSelectedProductId(clickedModel?.relatedItems?.[0]?.id ?? null);
+      setIsFocused(true);
+      onCategorySelect?.({
+        slug: clickedModel.categorySlug,
+        label: clickedModel.categoryLabel,
+        modelId: clickedModel.id,
+        fromRect,
+      });
+    },
+    [models, onCategorySelect],
+  );
+
   const handleModelClick = useCallback(
     (idx: number) => {
       if (dragRef.current.moved || dimmed || isTransitionLockedRef.current) return;
       const clickedModel = models[idx];
+      if (!clickedModel) return;
       if (idx === activeIndex && isFocused) {
         exitSpotlight();
         return;
       }
-      setActiveHotspotId(null);
-      setSelectedProductId(clickedModel?.relatedItems?.[0]?.id ?? null);
-      if (clickedModel) {
-        const imgEl = sharpRefs.current[idx] ?? itemRefs.current[idx];
-        const rect = imgEl?.getBoundingClientRect();
-        const isValidVisibleRect =
-          rect &&
-          rect.width > 24 &&
-          rect.height > 24 &&
-          rect.right > 0 &&
-          rect.left < window.innerWidth;
-        const fromRect = isValidVisibleRect
-          ? {
-              left: rect.left,
-              top: rect.top,
-              width: rect.width,
-              height: rect.height,
-            }
-          : null;
-        // Freeze runway track at exact current pos while flight initializes, keeping original model visible until handoff event
-        posTweenRef.current?.kill();
-        animStateRef.current.goalPos = animStateRef.current.pos;
-        activeIndexRef.current = idx;
-        setIsFocused(true);
-        onCategorySelect?.({
-          slug: clickedModel.categorySlug,
-          label: clickedModel.categoryLabel,
-          modelId: clickedModel.id,
-          fromRect,
-        });
+
+      const state = animStateRef.current;
+      const deltaFromCenter = Math.abs(getContinuousDelta(idx, state.pos, total));
+      const isCenterModel = deltaFromCenter < 0.25;
+
+      if (isCenterModel || reducedMotionRef.current) {
+        launchModelFlight(idx);
+        return;
       }
+
+      // Slide clicked side model to center first, then launch its downward flight
+      posTweenRef.current?.kill();
+      const goal = getShortestGoal(state.pos, idx, total);
+      state.goalPos = goal;
+      lastReportedIndexRef.current = idx;
       setActiveIndex(idx);
+      setActiveHotspotId(null);
+      resumeAtRef.current = performance.now() + 2000;
+
+      const distance = Math.abs(goal - state.pos);
+      const slideDuration = clamp(0.45 + (distance - 1) * 0.14, 0.45, 0.85);
+
+      posTweenRef.current = gsap.to(state, {
+        pos: goal,
+        duration: slideDuration,
+        ease: "power3.inOut",
+        onUpdate: renderFrame,
+        onComplete: () => {
+          state.pos = ((state.pos % total) + total) % total;
+          state.goalPos = state.pos;
+          renderFrame();
+          launchModelFlight(idx);
+        },
+      });
     },
-    [activeIndex, dimmed, exitSpotlight, isFocused, models, onCategorySelect],
+    [activeIndex, dimmed, exitSpotlight, isFocused, launchModelFlight, models, renderFrame, total],
   );
 
   // Sync focus spotlight tween (smooth & reversible mid-flight: 750–850ms)
@@ -502,9 +542,9 @@ export function ShowroomRunway({
       });
     }
 
-    // Continuous infinite GSAP ticker loop — starts immediately on mount and always resumes
-    // smoothly after drag/scroll/click/spotlight interactions without jumps or resets.
+    // Stepped editorial GSAP ticker loop — pauses 2.2s on each look, then glides smoothly in 0.85s.
     let lastTickMs = performance.now();
+    let holdElapsed = 0;
     const onAutoTick = () => {
       const now = performance.now();
       const dt = Math.min(0.05, Math.max(0, (now - lastTickMs) / 1000));
@@ -519,26 +559,40 @@ export function ShowroomRunway({
         Boolean(posTweenRef.current?.isActive()) ||
         now < resumeAtRef.current;
 
-      const targetMix = blocked ? 0 : 1;
-      // Smooth acceleration ramp (gentle ease-in when resuming)
-      autoSpeedMixRef.current +=
-        (targetMix - autoSpeedMixRef.current) * (1 - Math.exp(-dt * (blocked ? 10 : 3.2)));
-
-      if (autoSpeedMixRef.current < 0.002 && blocked) return;
-
-      const speed = reducedMotionRef.current ? AUTO_RUNWAY_SPEED * 0.55 : AUTO_RUNWAY_SPEED;
-      const advance = speed * autoSpeedMixRef.current * dt;
-      if (advance <= 0) return;
-
-      state.pos = ((state.pos + advance) % total + total) % total;
-      state.goalPos = state.pos;
-      renderFrame();
-
-      const nearest = ((Math.round(state.pos) % total) + total) % total;
-      if (nearest !== lastReportedIndexRef.current) {
-        lastReportedIndexRef.current = nearest;
-        setActiveIndex(nearest);
+      if (blocked) {
+        holdElapsed = 0;
+        return;
       }
+
+      holdElapsed += dt;
+      if (holdElapsed < AUTO_STAND_DURATION) return;
+      holdElapsed = 0;
+
+      const targetGoal = Math.round(state.pos) + 1;
+      const normalized = ((targetGoal % total) + total) % total;
+      state.goalPos = targetGoal;
+      lastReportedIndexRef.current = normalized;
+      setActiveIndex(normalized);
+
+      if (reducedMotionRef.current) {
+        state.pos = normalized;
+        state.goalPos = normalized;
+        renderFrame();
+        return;
+      }
+
+      posTweenRef.current?.kill();
+      posTweenRef.current = gsap.to(state, {
+        pos: targetGoal,
+        duration: AUTO_SCROLL_DURATION,
+        ease: "power3.inOut",
+        onUpdate: renderFrame,
+        onComplete: () => {
+          state.pos = ((state.pos % total) + total) % total;
+          state.goalPos = state.pos;
+          renderFrame();
+        },
+      });
     };
     gsap.ticker.add(onAutoTick);
 
@@ -635,7 +689,6 @@ export function ShowroomRunway({
       if (target.closest("button, a")) return;
 
       posTweenRef.current?.kill();
-      autoSpeedMixRef.current = 0;
       const now = performance.now();
       dragRef.current = {
         active: true,
