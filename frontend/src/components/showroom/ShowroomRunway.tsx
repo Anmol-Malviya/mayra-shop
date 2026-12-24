@@ -756,16 +756,17 @@ export function ShowroomRunway({
   const formattedIndex = String(activeIndex + 1).padStart(2, "0");
 
   return (
-    <section
-      ref={sectionRef}
-      onWheel={handleWheel}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      aria-label="MAYRA ETHNIC Interactive Runway Showroom"
-      className={`relative h-[calc(100svh-92px)] w-full touch-pan-y overflow-hidden sm:h-[calc(100svh-98px)] ${className}`}
-    >
+    <div className="relative w-full">
+      <section
+        ref={sectionRef}
+        onWheel={handleWheel}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        aria-label="MAYRA ETHNIC Interactive Runway Showroom"
+        className={`relative h-[clamp(440px,74svh,700px)] w-full touch-pan-y overflow-hidden ${className}`}
+      >
       {/* Existing background artwork, heading & CTAs preserved unchanged */}
       {children}
 
@@ -810,7 +811,7 @@ export function ShowroomRunway({
                     : undefined
                 }
                 aria-pressed={interactive ? isCenter && isFocused : undefined}
-                className={`group absolute bottom-[6svh] left-1/2 aspect-[2/3] h-[clamp(210px,38svh,360px)] max-h-[82%] origin-bottom select-none will-change-[transform,opacity] focus:outline-none sm:bottom-[5svh] sm:h-[clamp(300px,52svh,500px)] sm:max-h-[82%] lg:bottom-[4svh] lg:h-[clamp(320px,58svh,580px)] lg:max-h-[84%] ${
+                className={`group absolute bottom-[5svh] left-1/2 aspect-[2/3] h-[clamp(220px,42svh,360px)] max-h-[82%] origin-bottom select-none will-change-[transform,opacity] focus:outline-none sm:bottom-[5svh] sm:h-[clamp(300px,54svh,470px)] sm:max-h-[82%] lg:bottom-[5.5svh] lg:h-[clamp(340px,62svh,530px)] lg:max-h-[84%] ${
                   interactive
                     ? "cursor-pointer"
                     : "pointer-events-none cursor-default"
@@ -944,34 +945,35 @@ export function ShowroomRunway({
         </button>
       )}
 
-      {/* Single fixed center bar displaying the active dress name */}
-      {models[activeIndex] && (
-        <div
-          className={`pointer-events-none absolute inset-x-0 bottom-[6svh] z-30 flex justify-center px-4 transition-opacity duration-300 ${
-            dimmed ? "opacity-0" : "opacity-100"
-          }`}
-        >
-          <div className="rounded-lg border border-stone-200/80 bg-white/95 px-3.5 py-1.5 text-center shadow-[0_8px_24px_rgb(0,0,0,0.06)] backdrop-blur-sm sm:px-5 sm:py-2">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-stone-800 sm:text-xs sm:tracking-[0.18em]">
-              {models[activeIndex].outfitName}
-            </p>
-          </div>
-        </div>
-      )}
-
       {/* Subtle interaction hint aligned right */}
       {interactive && (
         <div
-          className={`pointer-events-none absolute inset-x-0 bottom-[3.6svh] z-30 flex items-center justify-end px-[5vw] transition-opacity duration-500 lg:bottom-[2.2svh] ${
+          className={`pointer-events-none absolute inset-x-0 bottom-4 z-30 flex items-center justify-end px-6 transition-opacity duration-500 sm:bottom-5 ${
             dimmed ? "opacity-0" : "opacity-100"
           }`}
         >
-          <p className="hidden text-[10px] font-medium uppercase tracking-[0.2em] text-slate-500/80 md:block">
+          <p className="hidden text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500/90 md:block">
             {isFocused ? "Tap × or Esc to return" : "Drag, scroll or click look"}
           </p>
         </div>
       )}
     </section>
+
+      {/* Active product name placed cleanly outside the image frame */}
+      {models[activeIndex] && (
+        <div
+          className={`pointer-events-none mt-4 flex justify-center px-4 transition-opacity duration-300 ${
+            dimmed ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          <div className="rounded-lg border border-slate-200/80 bg-white px-5 py-2 text-center shadow-[0_6px_20px_rgb(0,0,0,0.04)] sm:px-7 sm:py-2.5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-800 sm:text-[11px] sm:tracking-[0.2em]">
+              {models[activeIndex].outfitName}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
