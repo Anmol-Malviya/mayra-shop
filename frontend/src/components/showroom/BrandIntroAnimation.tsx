@@ -150,13 +150,21 @@ export function BrandIntroAnimation({ onComplete }: { onComplete?: () => void } 
       className="pointer-events-auto fixed inset-0 z-[100] flex h-[100svh] w-screen items-center justify-center overflow-hidden"
       style={{ isolation: "isolate" }}
     >
-      {/* Top-Anchored Collapsing Orange Panel */}
+      {/* Top-Anchored Collapsing Orange Shop Shutter Panel */}
       <div
         ref={bgRef}
         className="fixed top-0 left-0 h-[100svh] w-full"
         style={{
-          background:
+          backgroundImage: [
+            // Horizontal rolling shutter slats (highlight + rounded rib + seam shadow)
+            "repeating-linear-gradient(180deg, rgba(255,255,255,0.10) 0px, rgba(255,255,255,0.03) 4px, rgba(0,0,0,0) 14px, rgba(0,0,0,0.14) 28px, rgba(0,0,0,0.28) 33px, rgba(255,255,255,0.06) 34px)",
+            // Subtle bottom shutter bar depth
+            "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0) 12%, rgba(0,0,0,0) 90%, rgba(0,0,0,0.24) 100%)",
+            // Base warm Mayra orange radial/horizontal sheen
             "linear-gradient(90deg, #982c00 0%, #c84200 20%, #ef5800 39%, #ff6a00 50%, #ef5800 61%, #c84200 80%, #982c00 100%)",
+          ].join(", "),
+          boxShadow: "inset 0 -10px 24px rgba(0,0,0,0.32), 0 12px 32px rgba(0,0,0,0.22)",
+          borderBottom: "3px solid rgba(72, 20, 0, 0.55)",
         }}
       />
 
