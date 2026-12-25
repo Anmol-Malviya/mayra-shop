@@ -60,7 +60,7 @@ export async function fetchProductsWithMeta(
   try {
     const query = new URLSearchParams(params).toString();
     const res = await fetch(`${API_BASE}/products${query ? `?${query}` : ""}`, {
-      next: { revalidate: 300 },
+      cache: "no-store",
     });
     if (!res.ok) {
       return { items: [], meta: { page: 1, limit: 12, total: 0, totalPages: 0 } };
@@ -78,7 +78,7 @@ export async function fetchProductsWithMeta(
 export async function fetchProductBySlug(slug: string): Promise<Product | null> {
   try {
     const res = await fetch(`${API_BASE}/products/${encodeURIComponent(slug)}`, {
-      next: { revalidate: 300 },
+      cache: "no-store",
     });
     if (!res.ok) return null;
     const json = (await res.json()) as ApiResponse<Product>;
@@ -91,7 +91,7 @@ export async function fetchProductBySlug(slug: string): Promise<Product | null> 
 export async function fetchRelatedProducts(productId: string): Promise<Product[]> {
   try {
     const res = await fetch(`${API_BASE}/products/related/${encodeURIComponent(productId)}`, {
-      next: { revalidate: 300 },
+      cache: "no-store",
     });
     if (!res.ok) return [];
     const json = (await res.json()) as ApiResponse<Product[]>;
