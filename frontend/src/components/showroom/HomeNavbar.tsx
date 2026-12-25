@@ -40,13 +40,13 @@ export function HomeNavbar() {
       const isMobileNow = window.innerWidth < 640;
       gsap.set(panel, { height: 46 });
       gsap.set(logo, {
-        top: isMobileNow ? 6 : 5,
+        top: isMobileNow ? 8 : 7,
         left: "50%",
         xPercent: -50,
         yPercent: 0,
         scale: 1,
         opacity: 1,
-        height: isMobileNow ? 50 : 78,
+        height: isMobileNow ? 42 : 62,
         width: "auto",
       });
     };
@@ -98,8 +98,8 @@ export function HomeNavbar() {
       ease: "power3.out",
     });
 
-    // Phase 2: Brand presentation hold
-    tl.to({}, { duration: 0.3 });
+    // Phase 2: Hold so the animated SVG logo completes its draw-in sequence
+    tl.to({}, { duration: 1.3 });
 
     // Phase 3: Synchronized vertical contraction + logo travel into central pocket
     tl.to(
@@ -115,9 +115,9 @@ export function HomeNavbar() {
     tl.to(
       logo,
       {
-        top: isMobile ? 6 : 5,
+        top: isMobile ? 8 : 7,
         yPercent: 0,
-        height: isMobile ? 50 : 78,
+        height: isMobile ? 42 : 62,
         duration: 0.8,
         ease: "power3.inOut",
       },
@@ -244,17 +244,16 @@ export function HomeNavbar() {
             </nav>
           )}
 
-          {/* Transparent PNG MAYRA ETHNIC Logo (starts large in loader, shrinks smoothly into navbar) */}
+          {/* Animated SVG MAYRA ETHNIC Logo (starts large in loader, shrinks smoothly into navbar) */}
           <img
             ref={logoRef}
             id="mayra-navbar-logo"
-            src="/mayra-logo.png"
+            src="/mayra-loading-logo.svg"
             alt="MAYRA ETHNIC"
-            className={`absolute left-1/2 z-[110] w-auto -translate-x-1/2 object-contain will-change-transform ${
-              hasPlayedInMemory
-                ? "top-[6px] h-[50px] sm:top-[5px] sm:h-[78px]"
-                : "top-1/2 h-[165px] -translate-y-1/2 sm:h-[240px]"
-            }`}
+            className={`absolute left-1/2 z-[110] w-auto -translate-x-1/2 object-contain will-change-transform ${hasPlayedInMemory
+              ? "top-[8px] h-[42px] sm:top-[7px] sm:h-[62px]"
+              : "top-1/2 h-[165px] -translate-y-1/2 sm:h-[240px]"
+              }`}
           />
         </div>
 
