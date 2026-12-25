@@ -84,7 +84,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { label: "CMS", href: "/admin/content", icon: "content" },
       { label: "Banners", href: "/admin/banners", icon: "banners" },
       { label: "Pages", href: "/admin/pages", icon: "pages" },
-      { label: "SEO", href: "/admin/seo", icon: "seo" },
     ],
   },
   {
