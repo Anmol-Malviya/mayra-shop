@@ -90,6 +90,13 @@ export default function AdminProductsPage() {
 
   const toggleStatus = async (product: AdminProductRow, nextStatus: "draft" | "published") => {
     setFeedback(null);
+    const prevItems = items;
+    setItems((current) => {
+      const updated = current.map((item) =>
+        item._id === product._id ? { ...item, status: nextStatus } : item,
+      );
+      return statusFilter ? updated.filter((item) => item.status === statusFilter) : updated;
+    });
     const token = await getToken();
     const res = await adminApi(`/admin/products/${product._id}/status`, {
       method: "PATCH",
@@ -97,29 +104,37 @@ export default function AdminProductsPage() {
       body: { status: nextStatus },
     });
     if (!res.ok) {
+      setItems(prevItems);
       setFeedback({ type: "err", text: res.error ?? "Failed to update status." });
       return;
     }
     setFeedback({ type: "ok", text: `"${product.name}" marked ${nextStatus}.` });
-    await load();
   };
 
   const confirmArchive = async () => {
     if (!archiveTarget) return;
+    const target = archiveTarget;
     setBusy(true);
+    const prevItems = items;
+    setItems((current) => {
+      const updated = current.map((item) =>
+        item._id === target._id ? { ...item, status: "archived" as const } : item,
+      );
+      return statusFilter ? updated.filter((item) => item.status === statusFilter) : updated;
+    });
     const token = await getToken();
-    const res = await adminApi(`/admin/products/${archiveTarget._id}`, {
+    const res = await adminApi(`/admin/products/${target._id}`, {
       method: "DELETE",
       token,
     });
     setBusy(false);
     setArchiveTarget(null);
     if (!res.ok) {
+      setItems(prevItems);
       setFeedback({ type: "err", text: res.error ?? "Archive failed." });
       return;
     }
-    setFeedback({ type: "ok", text: `"${archiveTarget.name}" archived.` });
-    await load();
+    setFeedback({ type: "ok", text: `"${target.name}" archived.` });
   };
 
   const getStockCount = (p: AdminProductRow) =>
