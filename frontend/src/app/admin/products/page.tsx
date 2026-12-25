@@ -35,11 +35,19 @@ interface AdminProductRow {
   featured?: boolean;
 }
 
+interface CategoryOption {
+  _id: string;
+  name: string;
+  slug: string;
+}
+
 export default function AdminProductsPage() {
   const { getToken } = useAuth();
   const [items, setItems] = useState<AdminProductRow[]>([]);
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>({ page: 1, limit: 20, total: 0, totalPages: 1 });
   const [q, setQ] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
@@ -49,11 +57,24 @@ export default function AdminProductsPage() {
   const [archiveTarget, setArchiveTarget] = useState<AdminProductRow | null>(null);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const res = await adminApi<CategoryOption[]>("/categories");
+      if (active && res.ok && Array.isArray(res.data)) {
+        setCategories(res.data);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     const token = await getToken();
-    const qs = buildQuery({ q, status: statusFilter, sort, page, limit: 20 });
+    const qs = buildQuery({ q, category: categoryFilter, status: statusFilter, sort, page, limit: 20 });
     const res = await adminApi<AdminProductRow[]>(`/admin/products${qs}`, { token });
     if (!res.ok) setError(res.error ?? "Failed to load products.");
     else {
@@ -61,7 +82,7 @@ export default function AdminProductsPage() {
       if (res.meta) setMeta(res.meta);
     }
     setLoading(false);
-  }, [getToken, page, q, sort, statusFilter]);
+  }, [categoryFilter, getToken, page, q, sort, statusFilter]);
 
   useEffect(() => {
     void load();
@@ -136,6 +157,21 @@ export default function AdminProductsPage() {
             className={`${inputCls} pl-9`}
           />
         </div>
+        <select
+          className={`${inputCls} sm:w-48`}
+          value={categoryFilter}
+          onChange={(e) => {
+            setPage(1);
+            setCategoryFilter(e.target.value);
+          }}
+        >
+          <option value="">All Categories</option>
+          {categories.map((cat) => (
+            <option key={cat._id} value={cat.slug}>
+              {cat.name}
+            </option>
+          ))}
+        </select>
         <select
           className={`${inputCls} sm:w-44`}
           value={statusFilter}
