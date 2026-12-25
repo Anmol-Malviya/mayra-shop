@@ -128,6 +128,7 @@ export function HomeInteractiveShowroom({
       <div id="showroom-hero-wrapper">
         <HeroExperience
           categories={categories}
+          featuredProducts={initialProducts}
           selectedCategory={selectedCategory}
           categoryOverview={categoryOverview}
           onCategorySelect={handleCategorySelect}

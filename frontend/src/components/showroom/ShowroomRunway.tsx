@@ -765,7 +765,7 @@ export function ShowroomRunway({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         aria-label="MAYRA ETHNIC Interactive Runway Showroom"
-        className={`relative h-[clamp(440px,74svh,700px)] w-full touch-pan-y overflow-hidden ${className}`}
+        className={`relative h-[clamp(330px,47svh,420px)] w-full touch-pan-y overflow-hidden sm:h-[clamp(440px,74svh,700px)] ${className}`}
       >
       {/* Existing background artwork, heading & CTAs preserved unchanged */}
       {children}
@@ -811,7 +811,7 @@ export function ShowroomRunway({
                     : undefined
                 }
                 aria-pressed={interactive ? isCenter && isFocused : undefined}
-                className={`group absolute bottom-[5svh] left-1/2 aspect-[2/3] h-[clamp(220px,42svh,360px)] max-h-[82%] origin-bottom select-none will-change-[transform,opacity] focus:outline-none sm:bottom-[5svh] sm:h-[clamp(300px,54svh,470px)] sm:max-h-[82%] lg:bottom-[5.5svh] lg:h-[clamp(340px,62svh,530px)] lg:max-h-[84%] ${
+                className={`group absolute bottom-[4%] left-1/2 aspect-[2/3] h-[82%] max-h-[84%] origin-bottom select-none will-change-[transform,opacity] focus:outline-none sm:bottom-[5svh] sm:h-[clamp(300px,54svh,470px)] sm:max-h-[82%] lg:bottom-[5.5svh] lg:h-[clamp(340px,62svh,530px)] lg:max-h-[84%] ${
                   interactive
                     ? "cursor-pointer"
                     : "pointer-events-none cursor-default"
@@ -957,12 +957,26 @@ export function ShowroomRunway({
           </p>
         </div>
       )}
-    </section>
-
-      {/* Active product name placed cleanly outside the image frame */}
+      {/* Active dress name inside the frame on mobile (single line) */}
       {models[activeIndex] && (
         <div
-          className={`pointer-events-none mt-4 flex justify-center px-4 transition-opacity duration-300 ${
+          className={`pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-3 transition-opacity duration-300 sm:hidden ${
+            dimmed ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          <div className="max-w-full rounded-lg border border-slate-200/80 bg-white/95 px-3.5 py-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.08)] backdrop-blur-sm">
+            <p className="truncate whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-800">
+              {models[activeIndex].outfitName}
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
+
+      {/* Active product name placed cleanly outside the image frame (desktop/tablet) */}
+      {models[activeIndex] && (
+        <div
+          className={`pointer-events-none mt-4 hidden justify-center px-4 transition-opacity duration-300 sm:flex ${
             dimmed ? "opacity-0" : "opacity-100"
           }`}
         >

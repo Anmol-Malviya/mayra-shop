@@ -13,9 +13,27 @@ export function HomeNavbar() {
   const { isLoaded, isSignedIn } = useAuth();
   const [introDone, setIntroDone] = useState(hasPlayedInMemory);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+  const [cartBounce, setCartBounce] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLImageElement>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
+
+  useEffect(() => {
+    const onCartUpdated = (event: Event) => {
+      const customEvent = event as CustomEvent<{ delta?: number; count?: number }>;
+      if (typeof customEvent.detail?.count === "number") {
+        setCartCount(Math.max(0, customEvent.detail.count));
+      } else {
+        const delta = customEvent.detail?.delta ?? 1;
+        setCartCount((prev) => Math.max(0, prev + delta));
+      }
+      setCartBounce(true);
+      window.setTimeout(() => setCartBounce(false), 380);
+    };
+    window.addEventListener("mayra:cart-updated", onCartUpdated);
+    return () => window.removeEventListener("mayra:cart-updated", onCartUpdated);
+  }, []);
 
   const completeIntro = useCallback(() => {
     hasPlayedInMemory = true;
@@ -168,7 +186,7 @@ export function HomeNavbar() {
                 preserveAspectRatio="none"
               >
                 <path
-                  d="M0 0 H240 V46 H204 C172 46, 162 94, 128 94 H112 C78 94, 68 46, 36 46 H0 Z"
+                  d="M0 0 H240 V46 H212 C184 46, 176 94, 150 94 H90 C64 94, 56 46, 28 46 H0 Z"
                   fill="#fb4d00"
                 />
               </svg>
@@ -195,7 +213,7 @@ export function HomeNavbar() {
                 <Link href="/shop" className="hidden transition hover:text-[#fb4d00] md:inline">
                   Shop
                 </Link>
-                <Link href="/collections" className="hidden transition hover:text-[#fb4d00] md:inline">
+                <Link href="/#collections" className="hidden transition hover:text-[#fb4d00] md:inline">
                   Collections
                 </Link>
                 <Link href="/shop?category=kurtas" className="hidden transition hover:text-[#fb4d00] lg:inline">
@@ -221,11 +239,19 @@ export function HomeNavbar() {
                   About
                 </Link>
                 <Link
+                  id="mayra-navbar-cart"
                   href="/cart"
                   aria-label="Shopping cart"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-800 transition hover:bg-orange-50 hover:text-[#fb4d00]"
+                  className={`relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-800 transition hover:bg-orange-50 hover:text-[#fb4d00] ${
+                    cartBounce ? "scale-125 text-[#fb4d00]" : "scale-100"
+                  }`}
                 >
                   <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                  {cartCount > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#fb4d00] px-1 text-[9px] font-bold leading-none text-white shadow-sm">
+                      {cartCount}
+                    </span>
+                  )}
                 </Link>
                 {isLoaded && !isSignedIn && (
                   <SignInButton mode="modal">
@@ -245,16 +271,18 @@ export function HomeNavbar() {
           )}
 
           {/* Animated SVG MAYRA ETHNIC Logo (starts large in loader, shrinks smoothly into navbar) */}
-          <img
-            ref={logoRef}
-            id="mayra-navbar-logo"
-            src="/mayra-loading-logo.svg"
-            alt="MAYRA ETHNIC"
-            className={`absolute left-1/2 z-[110] w-auto -translate-x-1/2 object-contain will-change-transform ${hasPlayedInMemory
-              ? "top-[8px] h-[42px] sm:top-[7px] sm:h-[62px]"
-              : "top-1/2 h-[165px] -translate-y-1/2 sm:h-[240px]"
-              }`}
-          />
+          <Link href="/" aria-label="MAYRA ETHNIC Home" className="contents">
+            <img
+              ref={logoRef}
+              id="mayra-navbar-logo"
+              src="/mayra-loading-logo.svg"
+              alt="MAYRA ETHNIC"
+              className={`absolute left-1/2 z-[110] w-auto cursor-pointer object-contain will-change-transform ${hasPlayedInMemory
+                ? "top-[8px] h-[42px] sm:top-[7px] sm:h-[62px]"
+                : "top-1/2 h-[165px] sm:h-[240px]"
+                }`}
+            />
+          </Link>
         </div>
 
         {/* Mobile slide-down drawer for all navigation options */}
@@ -263,7 +291,7 @@ export function HomeNavbar() {
             <nav aria-label="Mobile" className="flex flex-col gap-1">
               {[
                 { label: "Shop All", href: "/shop" },
-                { label: "Collections", href: "/collections" },
+                { label: "Collections", href: "/#collections" },
                 { label: "Kurtas", href: "/shop?category=kurtas" },
                 { label: "Sherwanis", href: "/shop?category=sherwanis" },
                 { label: "Journal", href: "/journal" },

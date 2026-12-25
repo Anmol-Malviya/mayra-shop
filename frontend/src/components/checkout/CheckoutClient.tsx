@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
+import { useAuth, useClerk } from "@clerk/nextjs";
 import { ShieldCheck } from "lucide-react";
 import { clientApi } from "@/lib/clientApi";
 
@@ -149,6 +149,7 @@ function loadRazorpaySdk(): Promise<boolean> {
 
 export function CheckoutClient() {
   const { getToken, isSignedIn, isLoaded } = useAuth();
+  const { openSignIn } = useClerk();
   const [cart, setCart] = useState<CartData>({ items: [], subtotal: 0 });
   const [loading, setLoading] = useState(true);
   const [paymentState, setPaymentState] = useState<PaymentUiState>("idle");
@@ -360,6 +361,7 @@ export function CheckoutClient() {
     if (paymentState !== "idle" || cart.items.length === 0) return;
     if (!isSignedIn) {
       setError("Please sign in to place an order.");
+      openSignIn();
       return;
     }
 

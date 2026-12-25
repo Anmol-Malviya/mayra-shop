@@ -22,7 +22,8 @@ const addItemSchema = z.object({
 
 const updateItemSchema = z.object({
   body: z.object({
-    quantity: z.number().int().min(1).max(20),
+    quantity: z.number().int().min(1).max(20).optional(),
+    size: z.string().trim().min(1).max(24).optional(),
   }),
 });
 
@@ -219,21 +220,33 @@ cartRouter.patch("/items/:itemId", validate(updateItemSchema), async (req, res, 
       throw new ApiError(404, "PRODUCT_NOT_FOUND", "Product is no longer available.");
     }
 
+    const nextSize = req.body.size ?? item.size;
+    const nextQuantity = req.body.quantity ?? item.quantity;
+
     const hasVariants = (product.variants?.length ?? 0) > 0;
-    const variant = hasVariants ? product.variants.find((v) => v.sku === item.variantSku) : null;
+    const variant = hasVariants
+      ? req.body.size
+        ? product.variants.find(
+            (v) => v.isActive && v.size === nextSize && (!item.color || !v.color || v.color === item.color),
+          ) ?? product.variants.find((v) => v.isActive && v.size === nextSize)
+        : product.variants.find((v) => v.sku === item.variantSku)
+      : null;
+
     if (hasVariants && (!variant || !variant.isActive)) {
-      throw new ApiError(409, "VARIANT_UNAVAILABLE", "Selected variant is no longer available.");
+      throw new ApiError(409, "VARIANT_UNAVAILABLE", "Selected size is no longer available.");
     }
 
     const availableStock = variant
       ? Math.max(0, variant.stock - (variant.reservedQuantity ?? 0))
       : Math.max(0, product.stock - (product.reservedQuantity ?? 0));
 
-    if (req.body.quantity > availableStock) {
+    if (nextQuantity > availableStock) {
       throw new ApiError(409, "INSUFFICIENT_STOCK", "Requested quantity exceeds available stock.");
     }
 
-    item.quantity = req.body.quantity;
+    item.size = nextSize;
+    if (variant) item.variantSku = variant.sku;
+    item.quantity = nextQuantity;
     item.unitPriceSnapshot = variant?.priceOverride ?? product.salePrice ?? product.basePrice;
     await cart.save();
     sendSuccess(res, cart);

@@ -37,10 +37,15 @@ export function WishlistClient() {
   }, [isLoaded, loadWishlist]);
 
   const remove = async (productId: string) => {
+    setError(null);
+    const prevProducts = products;
+    setProducts((prev) => prev.filter((p) => p._id !== productId));
     const token = await getToken();
     const res = await clientApi(`/wishlist/items/${productId}`, { method: "DELETE", token });
-    if (res.ok) await loadWishlist();
-    else setError(res.error ?? "Failed to remove item.");
+    if (!res.ok) {
+      setProducts(prevProducts);
+      setError(res.error ?? "Failed to remove item.");
+    }
   };
 
   if (loading) return <p className="mt-6 text-sm text-slate-500">Loading wishlist...</p>;

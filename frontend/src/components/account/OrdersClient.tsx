@@ -46,10 +46,17 @@ export function OrdersClient() {
   }, [isLoaded, loadOrders]);
 
   const cancelOrder = async (orderId: string) => {
+    setError(null);
+    const prevOrders = orders;
+    setOrders((prev) =>
+      prev.map((o) => (o._id === orderId ? { ...o, orderStatus: "cancelled" } : o)),
+    );
     const token = await getToken();
     const res = await clientApi(`/orders/${orderId}/cancel`, { method: "POST", token });
-    if (res.ok) await loadOrders();
-    else setError(res.error ?? "Could not cancel order.");
+    if (!res.ok) {
+      setOrders(prevOrders);
+      setError(res.error ?? "Could not cancel order.");
+    }
   };
 
   if (loading) return <p className="mt-6 text-sm text-slate-500">Loading orders...</p>;

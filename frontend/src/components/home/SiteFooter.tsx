@@ -46,7 +46,7 @@ export function SiteFooter({ categories }: SiteFooterProps) {
               </li>
               <li>
                 <Link
-                  href="/collections"
+                  href="/#collections"
                   className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
                 >
                   Collections

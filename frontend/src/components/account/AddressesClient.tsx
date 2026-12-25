@@ -52,25 +52,45 @@ export function AddressesClient() {
     e.preventDefault();
     setError(null);
     const token = await getToken();
-    const res = await clientApi("/addresses", { method: "POST", token, body: form });
+    const res = await clientApi<AddressRecord>("/addresses", { method: "POST", token, body: form });
     if (!res.ok) {
       setError(res.error ?? "Could not save address.");
       return;
     }
     setForm({ fullName: "", phone: "", line1: "", city: "", state: "", pincode: "", isDefault: false });
-    await load();
+    if (res.data) {
+      const created = res.data;
+      setAddresses((prev) => [
+        ...(created.isDefault ? prev.map((a) => ({ ...a, isDefault: false })) : prev),
+        created,
+      ]);
+    } else {
+      await load();
+    }
   };
 
   const setDefault = async (id: string) => {
+    setError(null);
+    const prevAddresses = addresses;
+    setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: a._id === id })));
     const token = await getToken();
     const res = await clientApi(`/addresses/${id}/default`, { method: "PATCH", token });
-    if (res.ok) await load();
+    if (!res.ok) {
+      setAddresses(prevAddresses);
+      setError(res.error ?? "Could not update default address.");
+    }
   };
 
   const remove = async (id: string) => {
+    setError(null);
+    const prevAddresses = addresses;
+    setAddresses((prev) => prev.filter((a) => a._id !== id));
     const token = await getToken();
     const res = await clientApi(`/addresses/${id}`, { method: "DELETE", token });
-    if (res.ok) await load();
+    if (!res.ok) {
+      setAddresses(prevAddresses);
+      setError(res.error ?? "Could not delete address.");
+    }
   };
 
   if (loading) return <p className="mt-6 text-sm text-slate-500">Loading addresses...</p>;

@@ -16,38 +16,62 @@ function formatPrice(value: number): string {
 
 export function NewArrivalsShowcase({ products }: NewArrivalsShowcaseProps) {
   const cards = useMemo<DealCard[]>(() => {
-    return products.slice(0, 4).map((product) => {
+    return products.slice(0, 4).map((product, index) => {
       const price = product.salePrice ?? product.basePrice;
+      const hasDiscount = Boolean(product.salePrice && product.salePrice < product.basePrice);
       const categoryText = product.categorySlug?.replace(/-/g, " ") || "Ethnic";
       const imageUrl = product.images?.[0]?.url || "/mens-sherwani-ivory.jpg";
+      const rank = String(index + 1).padStart(2, "0");
 
       return {
         label: `${product.name}: ${categoryText}, ${formatPrice(price)}`,
         content: (
-          <div className="h-full w-full bg-[var(--deal-bg,#ffffff)] text-[var(--deal-ink,#0f172a)] [container-type:size]">
-            <div className="flex h-full items-stretch justify-between gap-[4cqw] p-[5cqw]">
+          <Link
+            href={`/shop/${product.slug}`}
+            className="group block h-full w-full overflow-hidden rounded-[inherit] border border-slate-200/80 bg-[var(--deal-bg,#ffffff)] text-[var(--deal-ink,#0f172a)] shadow-[0_12px_32px_rgba(15,23,42,0.06)] transition-colors hover:border-[#FF5500]/40 [container-type:size]"
+          >
+            <div className="flex h-full items-stretch justify-between gap-[4cqw] p-[4.5cqw]">
               <div className="flex min-w-0 flex-1 flex-col justify-between">
                 <div>
-                  <span className="block text-[3cqw] font-medium uppercase tracking-[0.2em] text-[var(--deal-mute,#FF5500)]">
-                    {categoryText}
-                  </span>
-                  <h3 className="mt-[2cqw] line-clamp-2 font-serif text-[6.5cqw] font-medium leading-[1.08] tracking-[-0.02em]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[2.8cqw] font-semibold uppercase tracking-[0.2em] text-[var(--deal-mute,#FF5500)]">
+                      {categoryText}
+                    </span>
+                    <span className="shrink-0 font-mono text-[2.6cqw] font-medium text-slate-400">
+                      {rank}
+                    </span>
+                  </div>
+                  <h3 className="mt-[2.2cqw] line-clamp-2 font-serif text-[6.4cqw] font-medium leading-[1.08] tracking-[-0.02em] text-slate-900 transition-colors group-hover:text-[#FF5500]">
                     {product.name}
                   </h3>
                 </div>
-                <p className="text-[3.8cqw] font-medium tracking-wide text-[var(--deal-mute,#64748b)]">
-                  {formatPrice(price)}
-                </p>
+
+                <div className="flex items-end justify-between gap-2 border-t border-slate-200/70 pt-[2.8cqw]">
+                  <div className="min-w-0">
+                    <p className="text-[4.2cqw] font-semibold tracking-tight text-slate-900">
+                      {formatPrice(price)}
+                    </p>
+                    {hasDiscount && (
+                      <p className="text-[2.8cqw] text-slate-400 line-through">
+                        {formatPrice(product.basePrice)}
+                      </p>
+                    )}
+                  </div>
+                  <span className="inline-flex h-[7.5cqw] w-[7.5cqw] shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700 transition-all duration-200 group-hover:border-[#FF5500] group-hover:bg-[#FF5500] group-hover:text-white">
+                    <ArrowRight className="h-[3.5cqw] w-[3.5cqw]" strokeWidth={1.75} />
+                  </span>
+                </div>
               </div>
-              <div className="relative aspect-[3/4] h-full shrink-0 overflow-hidden rounded-[2.5cqw] bg-slate-50">
+
+              <div className="relative aspect-[3/4] h-full shrink-0 overflow-hidden rounded-[2.8cqw] border border-slate-200/70 bg-slate-50">
                 <img
                   src={imageUrl}
                   alt={product.name}
-                  className="h-full w-full object-cover object-top"
+                  className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                 />
               </div>
             </div>
-          </div>
+          </Link>
         ),
       };
     });
@@ -90,16 +114,16 @@ export function NewArrivalsShowcase({ products }: NewArrivalsShowcaseProps) {
             }}
           >
             <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#FF5500]">
-              Latest Releases
+              Most Popular
             </p>
             <h2
               id="new-arrivals-heading"
               className="mt-2 font-serif text-[clamp(2.5rem,6vw,4.5rem)] font-medium leading-[1.04] tracking-tight text-slate-900"
             >
-              New <span className="text-[#FF5500]">Arrivals</span>
+              Trending <span className="text-[#FF5500]">Dresses</span>
             </h2>
             <p className="mx-auto mt-4 max-w-xs text-sm leading-relaxed text-slate-600">
-              Scroll to deal the latest handcrafted styles.
+              Scroll to deal the most sought-after handcrafted styles.
             </p>
           </div>
         </div>
@@ -112,7 +136,7 @@ export function NewArrivalsShowcase({ products }: NewArrivalsShowcaseProps) {
           }}
         >
           <Link
-            href="/shop?sort=newest"
+            href="/shop?sort=popularity"
             className="group inline-flex items-center gap-2 rounded-lg bg-[#FF5500] px-5 py-2.5 text-xs font-medium tracking-wide text-white shadow-[0_8px_24px_rgba(255,85,0,0.22)] transition-colors hover:bg-[#E94B00]"
           >
             <span>View All</span>

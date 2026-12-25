@@ -588,50 +588,50 @@ export function CategoryProductSection({
       </div>
 
       {/* 3. PRODUCT COLLECTION */}
-      <div ref={catalogueGridRef} className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8">
-        <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div ref={catalogueGridRef} className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-16 lg:px-8">
+        <div className="flex flex-col gap-3 border-b border-slate-200/80 pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:pb-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-mayra-orange">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-mayra-orange sm:text-xs sm:tracking-[0.25em]">
               {categoryLabel} Collection
             </p>
-            <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+            <h2 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-slate-900 sm:mt-2 sm:text-4xl">
               Explore All {categoryLabel}
             </h2>
-            <p className="mt-1.5 text-sm text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 sm:mt-1.5 sm:text-sm">
               {loading
                 ? "Loading collection..."
                 : `${filteredProducts.length} ${filteredProducts.length === 1 ? "Product" : "Products"} available`}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <Link
               href={`/shop?category=${encodeURIComponent(categorySlug)}`}
-              className="group inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 transition hover:text-mayra-orange"
+              className="group inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 transition hover:text-mayra-orange sm:text-sm"
             >
               View in Shop
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={1.5} />
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1 sm:h-4 sm:w-4" strokeWidth={1.5} />
             </Link>
             <button
               type="button"
               onClick={handleAnimatedExit}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 transition hover:border-slate-900 hover:text-slate-900"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-800 transition hover:border-slate-900 hover:text-slate-900 sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               Back to Categories
             </button>
           </div>
         </div>
 
         {/* Filters & Sorting */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+          <div className="contents sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
             {availableColors.length > 0 && (
               <select
                 value={selectedColor}
                 onChange={(e) => setSelectedColor(e.target.value)}
                 aria-label="Filter by colour"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 focus:border-[#FF5500] focus:outline-none sm:w-auto"
+                className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 focus:border-[#FF5500] focus:outline-none sm:w-auto sm:px-3.5 sm:py-2 sm:text-xs"
               >
                 <option value="">All Colours</option>
                 {availableColors.map((color) => (
@@ -647,7 +647,7 @@ export function CategoryProductSection({
                 value={selectedFabric}
                 onChange={(e) => setSelectedFabric(e.target.value)}
                 aria-label="Filter by fabric"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 focus:border-[#FF5500] focus:outline-none sm:w-auto"
+                className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 focus:border-[#FF5500] focus:outline-none sm:w-auto sm:px-3.5 sm:py-2 sm:text-xs"
               >
                 <option value="">All Fabrics</option>
                 {availableFabrics.map((fabric) => (
@@ -665,7 +665,7 @@ export function CategoryProductSection({
                   setSelectedColor("");
                   setSelectedFabric("");
                 }}
-                className="text-xs font-medium text-mayra-orange hover:underline"
+                className="col-span-3 w-fit text-[11px] font-medium text-mayra-orange hover:underline sm:text-xs"
               >
                 Clear filters
               </button>
@@ -676,7 +676,7 @@ export function CategoryProductSection({
             value={sort}
             onChange={(e) => setSort(e.target.value as SortOption)}
             aria-label="Sort products"
-            className="w-full rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 focus:border-mayra-orange focus:outline-none sm:w-auto"
+            className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 focus:border-mayra-orange focus:outline-none sm:w-auto sm:rounded-full sm:px-3.5 sm:py-2 sm:text-xs"
           >
             <option value="popularity">Sort: Popular</option>
             <option value="price_asc">Price: Low to High</option>

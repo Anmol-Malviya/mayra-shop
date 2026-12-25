@@ -100,8 +100,8 @@ export default async function HomePage() {
       {/* Section 4 — Featured Collections */}
       <HomeCollections collections={collections} />
 
-      {/* Section 5 — New Arrivals */}
-      <NewArrivalsShowcase products={newArrivals} />
+      {/* Section 5 — Most Trending Dresses */}
+      <NewArrivalsShowcase products={popularProducts} />
 
       {/* Section 6 — Best Sellers */}
       <HomeProductSection
