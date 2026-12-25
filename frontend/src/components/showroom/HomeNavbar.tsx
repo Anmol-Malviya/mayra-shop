@@ -275,7 +275,7 @@ export function HomeNavbar() {
             <img
               ref={logoRef}
               id="mayra-navbar-logo"
-              src="/mayra-loading-logo.svg"
+              src="/brand/mayra-loading-logo.svg"
               alt="MAYRA ETHNIC"
               className={`absolute left-1/2 z-[110] w-auto cursor-pointer object-contain will-change-transform ${hasPlayedInMemory
                 ? "top-[8px] h-[42px] sm:top-[7px] sm:h-[62px]"

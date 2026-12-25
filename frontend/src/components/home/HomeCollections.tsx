@@ -8,21 +8,21 @@ interface HomeCollectionsProps {
 }
 
 const FALLBACK_IMAGES = [
-  "/collection-festive.webp",
-  "/collection-royal-wedding.webp",
-  "/mens-indowestern-navy.jpg",
-  "/mens-sherwani-maroon.jpg",
-  "/mens-bandi-mustard.jpg",
-  "/mens-nehru-charcoal.jpg",
+  "/collections/collection-festive.webp",
+  "/collections/collection-royal-wedding.webp",
+  "/products/mens-indowestern-navy.webp",
+  "/products/mens-sherwani-maroon.webp",
+  "/products/mens-bandi-mustard.webp",
+  "/products/mens-nehru-charcoal.webp",
 ];
 
 function resolveCollectionImage(collection: Collection, index: number): string {
   const key = `${collection.slug} ${collection.name}`.toLowerCase();
   if (key.includes("festive") || key.includes("kurta") || key.includes("diwali")) {
-    return "/collection-festive.webp";
+    return "/collections/collection-festive.webp";
   }
   if (key.includes("wedding") || key.includes("royal") || key.includes("sherwani")) {
-    return "/collection-royal-wedding.webp";
+    return "/collections/collection-royal-wedding.webp";
   }
   if (collection.imageUrl) return collection.imageUrl;
   return FALLBACK_IMAGES[index % FALLBACK_IMAGES.length];

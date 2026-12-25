@@ -49,7 +49,7 @@ export default async function HomePage() {
     "@type": "Organization",
     name: "MAYRA ETHNIC",
     url: siteUrl,
-    logo: `${siteUrl}/mayra-logo.png`,
+    logo: `${siteUrl}/brand/mayra-logo.png`,
   };
 
   const websiteJsonLd = {

@@ -171,7 +171,7 @@ export function BrandIntroAnimation({ onComplete }: { onComplete?: () => void } 
       {/* Travelling White MAYRA ETHNIC Logo */}
       <img
         ref={logoRef}
-        src="/mayra-loading-logo.png"
+        src="/brand/mayra-loading-logo.png"
         alt="MAYRA ETHNIC"
         onError={finishIntro}
         className="relative z-[110] w-[210px] object-contain will-change-transform select-none sm:w-[270px] lg:w-[300px]"

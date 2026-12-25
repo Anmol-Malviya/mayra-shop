@@ -264,7 +264,7 @@ export function FashionShowcase({
     >
       {/* Layer 0: Store Interior Background */}
       <img
-        src="/hero-image.jpg"
+        src="/hero/hero-image.jpg"
         alt="Mayra Ethnic Showroom"
         className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-center select-none"
       />
@@ -368,7 +368,7 @@ export function FashionShowcase({
 
       {/* Layer 40: Foreground Glass Door Frames & Plants */}
       <img
-        src="/hero-foreground.png"
+        src="/hero/hero-foreground.png"
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-40 h-full w-full object-cover object-center select-none"

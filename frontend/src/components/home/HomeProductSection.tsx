@@ -34,7 +34,7 @@ function AsymmetricProductCard({
     comparePrice && comparePrice > price
       ? Math.round(((comparePrice - price) / comparePrice) * 100)
       : null;
-  const imageSrc = product.images?.[0]?.url || "/mens-sherwani-ivory.jpg";
+  const imageSrc = product.images?.[0]?.url || "/products/mens-sherwani-ivory.webp";
   const categoryText = product.categorySlug?.replace(/-/g, " ") || "Ethnic";
   const badge = product.isBestseller ? "Bestseller" : "New";
 
@@ -54,7 +54,7 @@ function AsymmetricProductCard({
           }`}
         >
           <img
-            src="/product-card-bg.webp"
+            src="/backgrounds/product-card-bg.webp"
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
@@ -127,7 +127,7 @@ function AsymmetricProductCard({
       {/* Full uncropped portrait image */}
       <div className="relative m-[2px] aspect-[4/3] overflow-hidden rounded-[10px] bg-white p-3">
         <img
-          src="/product-card-bg.webp"
+          src="/backgrounds/product-card-bg.webp"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"

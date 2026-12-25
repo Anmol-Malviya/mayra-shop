@@ -20,7 +20,7 @@ export function NewArrivalsShowcase({ products }: NewArrivalsShowcaseProps) {
       const price = product.salePrice ?? product.basePrice;
       const hasDiscount = Boolean(product.salePrice && product.salePrice < product.basePrice);
       const categoryText = product.categorySlug?.replace(/-/g, " ") || "Ethnic";
-      const imageUrl = product.images?.[0]?.url || "/mens-sherwani-ivory.jpg";
+      const imageUrl = product.images?.[0]?.url || "/products/mens-sherwani-ivory.webp";
       const rank = String(index + 1).padStart(2, "0");
 
       return {
@@ -94,7 +94,7 @@ export function NewArrivalsShowcase({ products }: NewArrivalsShowcaseProps) {
       >
         {/* Background image & subtle brand glow */}
         <img
-          src="/new-arrivals-bg.jpg"
+          src="/backgrounds/new-arrivals-bg.jpg"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-50"

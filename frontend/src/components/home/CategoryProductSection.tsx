@@ -459,7 +459,7 @@ export function CategoryProductSection({
           className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
         >
           <img
-            src="/category-runway-bg.webp"
+            src="/backgrounds/category-runway-bg.webp"
             alt=""
             loading="eager"
             decoding="async"
@@ -550,7 +550,7 @@ export function CategoryProductSection({
           models={
             products.length > 0
               ? products.map((p) => {
-                  const imgUrl = p.images?.[0]?.url || "/mens-sherwani-ivory.jpg";
+                  const imgUrl = p.images?.[0]?.url || "/products/mens-sherwani-ivory.webp";
                   const price = p.salePrice ?? p.basePrice;
                   const formattedPrice = `INR ${Math.round(price).toLocaleString("en-IN")}`;
                   return {

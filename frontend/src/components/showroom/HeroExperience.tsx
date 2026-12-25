@@ -87,7 +87,7 @@ export function HeroExperience({
           className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
         >
           <img
-            src="/hero-showroom-bg.webp"
+            src="/backgrounds/hero-showroom-bg.webp"
             alt=""
             fetchPriority="high"
             decoding="async"
@@ -116,7 +116,7 @@ export function HeroExperience({
             >
               <div className="aspect-[4/4.3] w-full overflow-hidden bg-slate-100">
                 <img
-                  src={product.images?.[0]?.url || "/mayra-logo.png"}
+                  src={product.images?.[0]?.url || "/brand/mayra-logo.png"}
                   alt={product.images?.[0]?.alt || product.name}
                   className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.03]"
                   loading="eager"

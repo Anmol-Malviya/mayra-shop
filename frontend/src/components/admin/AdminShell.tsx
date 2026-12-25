@@ -226,7 +226,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4">
           <Link href="/admin" className={`flex min-w-0 items-center gap-2.5 ${compact ? "mx-auto" : ""}`}>
             <img
-              src="/mayra-logo.png"
+              src="/brand/mayra-logo.png"
               alt="MAYRA ETHNIC"
               className="h-9 w-auto shrink-0 object-contain"
             />

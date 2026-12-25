@@ -19,7 +19,7 @@ export function SiteFooter({ categories }: SiteFooterProps) {
               className="inline-block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mayra-orange"
             >
               <img
-                src="/mayra-logo.png"
+                src="/brand/mayra-logo.png"
                 alt="MAYRA ETHNIC"
                 className="h-14 w-auto object-contain"
               />

@@ -37,7 +37,7 @@ const SIGNATURE_LINES = [
     title: "Wedding & Sherwanis",
     description:
       "Heirloom silhouettes crafted for pheras, receptions, and grand family ceremonies.",
-    image: "/collection-royal-wedding.webp",
+    image: "/collections/collection-royal-wedding.webp",
     imageAlt: "MAYRA ETHNIC royal wedding sherwani collection",
     href: "/shop?category=sherwanis",
   },
@@ -45,7 +45,7 @@ const SIGNATURE_LINES = [
     title: "Festive Kurtas & Bandis",
     description:
       "Breathable, vibrant edits designed for Diwali, sangeet nights, and intimate gatherings.",
-    image: "/collection-festive.webp",
+    image: "/collections/collection-festive.webp",
     imageAlt: "MAYRA ETHNIC festive kurta collection",
     href: "/shop?category=kurtas",
   },
@@ -97,7 +97,7 @@ export default async function AboutPage() {
 
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-slate-200/70 bg-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
             <Image
-              src="/hero-showroom-bg.webp"
+              src="/backgrounds/hero-showroom-bg.webp"
               alt="MAYRA ETHNIC showroom interior"
               fill
               priority
