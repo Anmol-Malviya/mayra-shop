@@ -2,7 +2,13 @@ import path from "node:path";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import { firewallMiddleware, firewallPayloadGuard } from "./middleware/firewall.js";
+import {
+  adminRateLimiter,
+  checkoutRateLimiter,
+  globalRateLimiter,
+  webhookRateLimiter,
+} from "./middleware/rateLimit.js";
 import { allowedOrigins, env } from "./config/env.js";
 import { requestIdMiddleware } from "./middleware/requestId.js";
 import { metricsMiddleware } from "./middleware/metrics.js";
@@ -65,50 +71,32 @@ export function createApp() {
     }),
   );
 
-  app.use(
-    rateLimit({
-      windowMs: 15 * 60 * 1000,
-      max: 300,
-      standardHeaders: true,
-      legacyHeaders: false,
-      handler: (req, res, _next, options) => {
-        recordSecurityEvent({
-          category: "rate_limit_violation",
-          severity: "MEDIUM",
-          requestId: res.locals.requestId as string | undefined,
-          resource: req.originalUrl,
-        });
-        res.status(options.statusCode).json({
-          success: false,
-          error: {
-            code: "RATE_LIMITED",
-            message: "Too many requests, please try again later.",
-            details: [],
-          },
-        });
-      },
-    }),
-  );
+  app.use(firewallMiddleware);
+  app.use(globalRateLimiter);
 
   // Register webhooks with raw body BEFORE global express.json()
   app.post(
     "/api/v1/webhooks/razorpay",
+    webhookRateLimiter,
     express.raw({ type: "application/json", limit: "1mb" }),
     handleRazorpayWebhook,
   );
   // Legacy path alias kept for existing Razorpay dashboard/frontend compatibility
   app.post(
     "/api/v1/payments/webhook",
+    webhookRateLimiter,
     express.raw({ type: "application/json", limit: "1mb" }),
     handleRazorpayWebhook,
   );
   app.post(
     "/api/v1/webhooks/clerk",
+    webhookRateLimiter,
     express.raw({ type: "application/json", limit: "1mb" }),
     handleClerkWebhook,
   );
 
   app.use(express.json({ limit: "1mb" }));
+  app.use(firewallPayloadGuard);
   app.use(maintenanceModeMiddleware);
 
   app.use("/health", healthRouter);
@@ -132,7 +120,7 @@ export function createApp() {
   app.use("/api/v1/uploads", uploadRouter);
   app.use("/api/v1/cart", cartRouter);
   app.use("/api/v1/coupons", couponRouter);
-  app.use("/api/v1/checkout", checkoutRouter);
+  app.use("/api/v1/checkout", checkoutRateLimiter, checkoutRouter);
   app.use("/api/v1/wishlist", wishlistRouter);
   app.use("/api/v1/orders", orderRouter);
   app.use("/api/v1/orders", shipmentRouter);
@@ -144,11 +132,12 @@ export function createApp() {
   app.use("/api/v1/admin/analytics", adminAnalyticsRouter);
   app.use("/api/v1/admin/audit-logs", adminAuditRouter);
   app.use("/api/v1/developer", developerRouter);
-  app.use("/api/v1/security", securityRouter);
+  app.use("/api/v1/admin", adminRateLimiter);
+  app.use("/api/v1/security", adminRateLimiter, securityRouter);
   app.use("/api/v1/operations", operationsRouter);
   app.use("/api/v1/addresses", addressRouter);
-  app.use("/api/v1/payments", paymentRouter);
-  app.use("/api/v1/refunds", refundRouter);
+  app.use("/api/v1/payments", checkoutRateLimiter, paymentRouter);
+  app.use("/api/v1/refunds", checkoutRateLimiter, refundRouter);
   app.use("/api/v1/returns", returnRouter);
 
   app.use(notFoundHandler);
