@@ -31,12 +31,13 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
-  const [categories, collections, newArrivals, popularProducts, promoBanners, brandStoryPage] =
+  const [categories, collections, newArrivals, popularProducts, allProducts, promoBanners, brandStoryPage] =
     await Promise.all([
       fetchCategories(),
       fetchCollections(),
       fetchNewArrivals(8),
       fetchProducts({ sort: "popularity", limit: "8" }),
+      fetchProducts({ sort: "newest", limit: "24" }),
       fetchBanners("home_promo"),
       fetchContentPage("brand-story"),
     ]);
@@ -113,6 +114,18 @@ export default async function HomePage() {
         ctaHref="/shop?sort=popularity"
         emptyMessage="No best sellers are currently designated in the catalogue."
         tone="white"
+      />
+
+      {/* Section 6b — All Products */}
+      <HomeProductSection
+        id="all-products"
+        eyebrow="Full Catalogue"
+        title="All Products"
+        products={allProducts}
+        ctaLabel="View All in Shop"
+        ctaHref="/shop"
+        emptyMessage="No published products are available right now."
+        tone="cream"
       />
 
       {/* Section 7 — CMS Promotions / Offer Banners (auto-hidden when none active) */}

@@ -2,163 +2,58 @@ import Link from "next/link";
 import type { Category } from "@/lib/types";
 
 interface SiteFooterProps {
-  categories: Category[];
+  categories?: Category[];
 }
 
-export function SiteFooter({ categories }: SiteFooterProps) {
+const FOOTER_LINKS = [
+  { label: "Shop", href: "/shop" },
+  { label: "Collections", href: "/#collections" },
+  { label: "About", href: "/about" },
+  { label: "FAQ", href: "/faq" },
+  { label: "Contact", href: "/contact" },
+  { label: "Orders", href: "/account/orders" },
+  { label: "Account", href: "/account" },
+];
+
+export function SiteFooter(_props: SiteFooterProps) {
   const year = new Date().getFullYear();
 
   return (
     <footer className="border-t border-mayra-orange/20 bg-[#141414] text-white">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Brand */}
-          <div className="sm:col-span-2 lg:col-span-1">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-4">
             <Link
               href="/"
-              className="inline-block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mayra-orange"
+              className="inline-block shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mayra-orange"
             >
               <img
                 src="/brand/mayra-logo.png"
                 alt="MAYRA ETHNIC"
-                className="h-14 w-auto object-contain"
+                className="h-10 w-auto object-contain"
               />
             </Link>
-            <p className="mt-4 max-w-xs text-xs leading-relaxed text-white/70">
-              Contemporary silhouettes and traditional Indian craftsmanship for festive occasions,
-              weddings, and everyday elegance.
+            <p className="hidden max-w-xs text-xs text-white/60 md:block">
+              Contemporary silhouettes &amp; Indian craftsmanship.
             </p>
           </div>
 
-          {/* Shop & Categories */}
-          <div>
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-mayra-orange">
-              Shop
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-white/80">
-              <li>
-                <Link
-                  href="/shop"
-                  className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                >
-                  All Products
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/#collections"
-                  className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                >
-                  Collections
-                </Link>
-              </li>
-              {categories.map((cat) => (
-                <li key={cat._id}>
-                  <Link
-                    href={`/shop?category=${encodeURIComponent(cat.slug)}`}
-                    className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                  >
-                    {cat.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Brand & Support */}
-          <div>
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-mayra-orange">
-              MAYRA ETHNIC
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-white/80">
-              <li>
-                <Link
-                  href="/about"
-                  className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                >
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/journal"
-                  className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                >
-                  Journal
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/faq"
-                  className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                >
-                  FAQ
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/contact"
-                  className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                >
-                  Contact
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Account */}
-          <div>
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-mayra-orange">
-              Account
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-white/80">
-              <li>
-                <Link
-                  href="/account"
-                  className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                >
-                  My Account
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/account/orders"
-                  className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                >
-                  Orders &amp; Tracking
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/account/wishlist"
-                  className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                >
-                  Wishlist
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/account/addresses"
-                  className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                >
-                  Saved Addresses
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/cart"
-                  className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
-                >
-                  Shopping Cart
-                </Link>
-              </li>
-            </ul>
-          </div>
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-white/75">
+            {FOOTER_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/55 sm:flex-row sm:items-center">
+        <div className="mt-6 flex flex-col items-start justify-between gap-2 border-t border-white/10 pt-4 text-[11px] text-white/50 sm:flex-row sm:items-center">
           <p>&copy; {year} MAYRA ETHNIC. All rights reserved.</p>
-          <p className="uppercase tracking-[0.18em] text-white/45">Men&apos;s Ethnic Fashion</p>
+          <p className="uppercase tracking-[0.2em]">Men&apos;s Ethnic Fashion</p>
         </div>
       </div>
     </footer>

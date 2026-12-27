@@ -217,10 +217,13 @@ export function ProductCard({ product }: ProductCardProps) {
     <div
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#fb4d00]/30 bg-white shadow-[0_6px_22px_rgba(251,77,0,0.06)] transition duration-300 hover:-translate-y-0.5 hover:border-[#fb4d00]/65 hover:shadow-[0_14px_32px_rgba(251,77,0,0.12)]"
+      className="group relative flex flex-col overflow-hidden rounded-xl border border-[#FF5500]/20 bg-white shadow-[0_6px_22px_rgba(255,85,0,0.05)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FF5500]/50 hover:shadow-[0_14px_34px_rgba(255,85,0,0.10)]"
     >
-      {/* Image stage with hover slideshow */}
-      <div ref={imageStageRef} className="relative aspect-[4/4.5] w-full overflow-hidden bg-white">
+      {/* Image stage with subtle warm studio backdrop */}
+      <div
+        ref={imageStageRef}
+        className="relative aspect-[4/4.5] w-full overflow-hidden border-b border-[#FF5500]/10 bg-[radial-gradient(ellipse_at_50%_20%,_#ffffff_0%,_#fff5ee_60%,_#fde6d7_100%)]"
+      >
         <Link
           href={`/shop/${product.slug}`}
           className="relative block h-full w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mayra-orange"
@@ -245,161 +248,99 @@ export function ProductCard({ product }: ProductCardProps) {
           )}
         </Link>
 
-        {/* Top-left badges */}
-        <div className="pointer-events-none absolute left-2.5 top-2.5 z-10 flex flex-wrap items-center gap-1">
-          {product.isNewArrival && (
-            <span className="rounded-md border border-slate-200/80 bg-white/95 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-mayra-orange shadow-sm">
-              New
-            </span>
-          )}
-          {product.isBestseller && (
-            <span className="inline-flex items-center gap-0.5 rounded-md bg-gradient-to-r from-[#ff7a18] to-[#f24c00] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-sm">
-              <Crown className="h-2.5 w-2.5" strokeWidth={2.25} />
-              Bestseller
-            </span>
-          )}
-        </div>
+        {/* Subtle corner registration ticks */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-2 top-2 z-10 h-2.5 w-2.5 border-l border-t border-[#FF5500]/25 transition-colors duration-200 group-hover:border-[#FF5500]/70"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-2 right-2 z-10 h-2.5 w-2.5 border-b border-r border-[#FF5500]/25 transition-colors duration-200 group-hover:border-[#FF5500]/70"
+        />
 
-        {/* Top-right discount badge */}
+        {/* Top-left minimal badge */}
+        {product.isNewArrival && !hasDiscount && (
+          <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-md border border-[#FF5500]/20 bg-white/95 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#FF5500] backdrop-blur-sm">
+            New
+          </span>
+        )}
         {hasDiscount && (
-          <span className="pointer-events-none absolute right-2.5 top-2.5 z-10 rounded-md bg-gradient-to-r from-[#ff7a18] to-[#f24c00] px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+          <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-md bg-[#FF5500] px-2 py-0.5 text-[9px] font-semibold tracking-wide text-white">
             -{discountPercent}%
           </span>
         )}
 
-        {/* Right-side floating action buttons (Wishlist + Share) */}
-        <div className="absolute right-2.5 top-11 z-10 flex flex-col gap-1.5">
-          <button
-            type="button"
-            onClick={handleWishlist}
-            disabled={wishlistLoading}
-            aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200/80 bg-white/95 text-slate-700 shadow-sm backdrop-blur-sm transition hover:border-mayra-orange/50 hover:text-mayra-orange"
-          >
-            <Heart
-              className={`h-3.5 w-3.5 ${wishlisted ? "fill-mayra-orange text-mayra-orange" : ""}`}
-              strokeWidth={1.85}
-            />
-          </button>
-          <button
-            type="button"
-            onClick={handleShare}
-            aria-label="Share product"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200/80 bg-white/95 text-slate-700 shadow-sm backdrop-blur-sm transition hover:border-mayra-orange/50 hover:text-mayra-orange"
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2.25} />
-            ) : (
-              <Share2 className="h-3.5 w-3.5" strokeWidth={1.85} />
-            )}
-          </button>
-        </div>
-
-        {/* Soft curved wave transition at bottom of image */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 400 36"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-x-0 -bottom-px z-10 h-6 w-full"
+        {/* Top-right single minimal Wishlist action */}
+        <button
+          type="button"
+          onClick={handleWishlist}
+          disabled={wishlistLoading}
+          aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          className="absolute right-2.5 top-2.5 z-10 flex h-7 w-7 items-center justify-center rounded-lg border border-[#FF5500]/20 bg-white/95 text-slate-600 backdrop-blur-sm transition hover:border-[#FF5500] hover:text-[#FF5500]"
         >
-          <path
-            d="M0 12 Q200 44 400 12 L400 36 L0 36 Z"
-            fill="#ffffff"
+          <Heart
+            className={`h-3.5 w-3.5 ${wishlisted ? "fill-[#FF5500] text-[#FF5500]" : ""}`}
+            strokeWidth={1.75}
           />
-          <path
-            d="M0 6 Q200 40 400 6 L400 14 Q200 44 0 14 Z"
-            fill="#ff9e5e"
-            fillOpacity="0.22"
-          />
-        </svg>
+        </button>
       </div>
 
-      {/* Slideshow indicator dots */}
-      {images.length > 1 && (
-        <div className="flex items-center justify-center gap-1.5 pt-1">
-          {images.slice(0, 5).map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              aria-label={`View image ${idx + 1}`}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setActiveIndex(idx);
-              }}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                idx === activeIndex
-                  ? "w-3.5 bg-mayra-orange"
-                  : "w-1.5 bg-slate-200 hover:bg-slate-300"
-              }`}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Product info */}
-      <div className="flex flex-1 flex-col px-3 pb-3 pt-2">
+      {/* Minimal product info with microdetails */}
+      <div className="relative flex flex-1 flex-col px-3.5 pb-3.5 pt-3">
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-3.5 top-0 h-[1.5px] scale-x-0 bg-gradient-to-r from-[#FF5500]/60 via-[#FF5500] to-[#FF5500]/60 transition-transform duration-300 group-hover:scale-x-100"
+        />
         <Link href={`/shop/${product.slug}`} className="block flex-1">
           <div className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-3 w-[3px] shrink-0 rounded-sm bg-mayra-orange" />
-            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-              {product.categorySlug}
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF5500]/60 transition-colors group-hover:bg-[#FF5500]" />
+            <p className="truncate text-[10px] font-medium uppercase tracking-[0.16em] text-[#FF5500]">
+              {product.categorySlug?.replace(/-/g, " ")}
             </p>
           </div>
 
-          <h3 className="mt-1 line-clamp-1 text-sm font-bold text-slate-900 transition group-hover:text-mayra-orange">
+          <h3 className="mt-1 line-clamp-1 font-serif text-[14px] font-medium leading-snug text-slate-900 transition-colors group-hover:text-[#FF5500]">
             {product.name}
           </h3>
 
-          <div className="mt-1.5 flex items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-              <span className="text-sm font-bold text-mayra-orange">
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#FF5500]/10 pt-2">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span className="text-sm font-semibold text-slate-900">
                 {product.currency} {effectivePrice.toLocaleString("en-IN")}
               </span>
               {hasDiscount && (
-                <span className="text-[11px] font-medium text-slate-400 line-through">
+                <span className="text-[11px] text-slate-400 line-through">
                   {product.basePrice.toLocaleString("en-IN")}
                 </span>
               )}
             </div>
-
-            <span
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                inStock
-                  ? "border-emerald-200/80 bg-emerald-50 text-emerald-700"
-                  : "border-slate-200 bg-slate-50 text-slate-400"
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${inStock ? "bg-emerald-500" : "bg-slate-400"}`}
-              />
-              {inStock ? "In Stock" : "Out"}
+            <span className="font-mono text-[9px] uppercase tracking-wider text-slate-400 transition-colors group-hover:text-[#FF5500]">
+              {product.sizes?.length ? `${product.sizes.length} sizes` : ""}
             </span>
           </div>
         </Link>
 
-        {/* Full-width gradient Add to Cart button */}
+        {/* Clean White & Orange Add to Cart button */}
         <button
           type="button"
           onClick={handleAddToCart}
           disabled={!inStock || adding}
-          className={`mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-white transition ${
+          className={`mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium tracking-wide transition-colors ${
             !inStock
-              ? "cursor-not-allowed bg-slate-200 text-slate-500"
+              ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400"
               : added
-                ? "bg-emerald-600 shadow-sm"
-                : "bg-gradient-to-r from-[#ff7a18] to-[#f24c00] shadow-[0_6px_16px_rgba(251,77,0,0.28)] hover:brightness-105 active:scale-[0.98]"
+                ? "border-emerald-600 bg-emerald-600 text-white"
+                : "border-[#FF5500]/30 bg-white text-[#FF5500] hover:border-[#FF5500] hover:bg-[#FF5500] hover:text-white"
           }`}
         >
           {added ? (
             <>
-              <Check className="h-3.5 w-3.5" strokeWidth={2.25} />
-              Added to Cart
+              <Check className="h-3.5 w-3.5" strokeWidth={2} />
+              Added
             </>
           ) : (
             <>
-              <ShoppingBag className="h-3.5 w-3.5" strokeWidth={2} />
+              <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.75} />
               {!inStock ? "Out of Stock" : adding ? "Adding..." : "Add to Cart"}
             </>
           )}

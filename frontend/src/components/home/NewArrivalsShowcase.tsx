@@ -67,6 +67,8 @@ export function NewArrivalsShowcase({ products }: NewArrivalsShowcaseProps) {
                 <img
                   src={imageUrl}
                   alt={product.name}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                 />
               </div>
@@ -86,10 +88,10 @@ export function NewArrivalsShowcase({ products }: NewArrivalsShowcaseProps) {
         columns={2}
         aspect={0.6}
         radius={16}
-        length={3.2}
+        length={2.2}
         tint="#FF5500"
         tintInk="#ffffff"
-        curl={100}
+        curl={40}
         className="border-t border-slate-200/70 bg-white"
       >
         {/* Background image & subtle brand glow */}
@@ -97,6 +99,8 @@ export function NewArrivalsShowcase({ products }: NewArrivalsShowcaseProps) {
           src="/backgrounds/new-arrivals-bg.jpg"
           alt=""
           aria-hidden="true"
+          loading="lazy"
+          decoding="async"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-50"
         />
         <div
@@ -104,13 +108,13 @@ export function NewArrivalsShowcase({ products }: NewArrivalsShowcaseProps) {
           className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/90 via-white/35 to-white"
         />
 
-        {/* Intro editorial headline: rises in, then lifts/blurs/fades as cards deal */}
+        {/* Intro editorial headline: rises in, then lifts and fades smoothly (GPU-only, no scroll blur) */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-5 pb-[6svh] text-center">
           <div
             style={{
               opacity: "clamp(0, 1 - (var(--p) - 0.01) * 11, 1)",
-              translate: "0 calc(clamp(0, var(--p) - 0.01, 0.1) * -60svh)",
-              filter: "blur(calc(clamp(0, var(--p) - 0.01, 0.1) * 60px))",
+              transform: "translate3d(0, calc(clamp(0, var(--p) - 0.01, 0.1) * -40svh), 0)",
+              willChange: "opacity, transform",
             }}
           >
             <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#FF5500]">
