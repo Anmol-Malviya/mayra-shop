@@ -216,11 +216,11 @@ export function HomeNavbar() {
                 <Link href="/#collections" className="hidden transition hover:text-[#fb4d00] md:inline">
                   Collections
                 </Link>
-                <Link href="/shop?category=kurta" className="hidden transition hover:text-[#fb4d00] lg:inline">
+                <Link href="/shop?category=kurtas" className="hidden transition hover:text-[#fb4d00] lg:inline">
                   Kurtas
                 </Link>
-                <Link href="/shop?category=bandgala" className="hidden transition hover:text-[#fb4d00] lg:inline">
-                  Bandhgala
+                <Link href="/shop?category=sherwanis" className="hidden transition hover:text-[#fb4d00] lg:inline">
+                  Sherwanis
                 </Link>
                 <Link href="/journal" className="hidden transition hover:text-[#fb4d00] md:inline">
                   Journal
@@ -292,8 +292,8 @@ export function HomeNavbar() {
               {[
                 { label: "Shop All", href: "/shop" },
                 { label: "Collections", href: "/#collections" },
-                { label: "Kurtas", href: "/shop?category=kurta" },
-                { label: "Bandhgala", href: "/shop?category=bandgala" },
+                { label: "Kurtas", href: "/shop?category=kurtas" },
+                { label: "Sherwanis", href: "/shop?category=sherwanis" },
                 { label: "Journal", href: "/journal" },
                 { label: "About", href: "/about" },
                 { label: "My Orders", href: "/account/orders" },
