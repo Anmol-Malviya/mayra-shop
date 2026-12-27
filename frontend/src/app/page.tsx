@@ -17,7 +17,7 @@ import {
   fetchProducts,
 } from "@/lib/api";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "MAYRA ETHNIC — Premium Men's Ethnic Fashion & Showroom",
