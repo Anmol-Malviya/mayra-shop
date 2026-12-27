@@ -4,6 +4,7 @@ import { HomeInteractiveShowroom } from "@/components/home/HomeInteractiveShowro
 import { HomeCollections } from "@/components/home/HomeCollections";
 import { NewArrivalsShowcase } from "@/components/home/NewArrivalsShowcase";
 import { HomeProductSection } from "@/components/home/HomeProductSection";
+import { HomeBestSellers } from "@/components/home/HomeBestSellers";
 import { HomePromotions } from "@/components/home/HomePromotions";
 import { HomeBrandStory } from "@/components/home/HomeBrandStory";
 import { HomeSupport } from "@/components/home/HomeSupport";
@@ -105,16 +106,7 @@ export default async function HomePage() {
       <NewArrivalsShowcase products={popularProducts} />
 
       {/* Section 6 — Best Sellers */}
-      <HomeProductSection
-        id="best-sellers"
-        eyebrow="Customer Favorites"
-        title="Best Sellers"
-        products={bestSellers}
-        ctaLabel="Explore Catalogue"
-        ctaHref="/shop?sort=popularity"
-        emptyMessage="No best sellers are currently designated in the catalogue."
-        tone="white"
-      />
+      <HomeBestSellers products={bestSellers} />
 
       {/* Section 6b — All Products */}
       <HomeProductSection
