@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
     "openapi:lint": "npx --yes @redocly/cli lint openapi/openapi.yaml",
-    "test": "vitest run"
+    "test": "vitest run",
+    "shopify:preflight": "node scripts/shopify-preflight.mjs",
+    "shopify:audit": "tsx scripts/shopify-catalog-audit.ts",
+    "shopify:test": "node --test scripts/shopify-preflight.test.mjs"
   },
   "dependencies": {
     "@clerk/backend": "^1.24.0",
